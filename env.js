@@ -1,0 +1,1 @@
+globalThis._env_ = {};

@@ -1,0 +1,10 @@
+{
+  "ignores": [
+    "tailwindcss",
+    "autoprefixer",
+    "postcss",
+    "depcheck",
+    "@tanstack/eslint-plugin-query",
+    "vite-tsconfig-paths"
+  ]
+}

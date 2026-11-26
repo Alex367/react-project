@@ -1,0 +1,4960 @@
+openapi: 3.0.3
+info:
+  title: Equiply API
+  version: 1.0.0
+  description: API specification for Equiply application
+
+servers:
+  - url: https://localhost:8080
+    description: Test Environment
+
+paths:
+  # ============================= Admin Controller =============================
+  /api/v1/admin/item/create:
+    post:
+      operationId: createItem
+      tags:
+        - Admin
+      summary: Create a new item
+      description: >
+        Creates a new item atomically together with its files and instances.
+        Files and instances cannot be added separately during creation.
+        Requires ADMIN or OWNER role.
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - dto
+                - files
+              properties:
+                dto:
+                  $ref: '#/components/schemas/ItemCreateRequestDto'
+                files:
+                  type: array
+                  minItems: 1
+                  maxItems: 10
+                  items:
+                    type: string
+                    format: binary
+      responses:
+        '201':
+          description: Item created successfully
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /api/v1/admin/item/create-instance:
+    post:
+      operationId: createItemInstance
+      tags:
+        - Admin
+      summary: Create a new item instance
+      description: >
+        Adds a new physical instance to an already existing item.
+        Used for instance management after the item itself has been created.
+        Requires ADMIN or OWNER role.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ItemInstanceCreateRequestDto'
+      responses:
+        '201':
+          description: Item instance created successfully
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /api/v1/admin/item/update:
+    put:
+      operationId: updateItem
+      tags:
+        - Admin
+      summary: Update an existing item
+      description: Updates an existing item with the provided details. Requires ADMIN or OWNER role.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ItemUpdateRequestDto'
+      responses:
+        '200':
+          description: Item update
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /api/v1/admin/item-files/update:
+    put:
+      operationId: updateItemFiles
+      tags:
+        - Admin
+      summary: Update item files
+      description: >
+        Updates the file set of the specified item. The slots in the dto define the final
+        list of files in display order: existing files referenced by storage key are kept,
+        uploaded files referenced by index are added, and existing files not listed are removed.
+        Requires ADMIN or OWNER role.
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - dto
+              properties:
+                dto:
+                  $ref: '#/components/schemas/ItemFilesUpdateRequestDto'
+                files:
+                  type: array
+                  maxItems: 10
+                  items:
+                    type: string
+                    format: binary
+      responses:
+        '200':
+          description: Item files updated successfully
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /api/v1/admin/item-instance/update:
+    put:
+      operationId: updateItemInstance
+      tags:
+        - Admin
+      summary: Update an existing item instance
+      description: Updates an existing item instance with the provided details. Requires ADMIN or OWNER role.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ItemInstanceUpdateRequestDto'
+      responses:
+        '200':
+          description: Item instance update
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /api/v1/admin/item/delete:
+    delete:
+      operationId: deleteItem
+      tags:
+        - Admin
+      summary: Delete an item
+      description: Deletes an item and its associated files. Requires ADMIN or OWNER role.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ItemDeleteRequestDto'
+      responses:
+        '200':
+          description: Item deleted successfully
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /api/v1/admin/item-instance/toggle:
+    put:
+      operationId: toggleItemInstance
+      tags:
+        - Admin
+      summary: Toggle the enabled state of an item instance
+      description: >-
+        Toggles the enabled state of a specific item instance identified by its serial number.
+        If the instance is currently enabled it becomes disabled, and if it is currently disabled
+        it becomes enabled again. A disabled instance can no longer be used in new reservations or
+        orders, but is kept in the database for history and auditing. Returns the updated state so
+        the client can refresh its switch control immediately. Requires ADMIN or OWNER role.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ItemInstanceToggleRequestDto'
+      responses:
+        '200':
+          description: Item instance enabled state toggled successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ItemInstanceToggleResponseDto'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /api/v1/admin/item-instance/delete:
+    delete:
+      operationId: deleteItemInstance
+      tags:
+        - Admin
+      summary: Delete an item instance
+      description: Deletes a specific instance of an item using its serial number. Requires ADMIN or OWNER role.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ItemInstanceDeleteRequestDto'
+      responses:
+        '200':
+          description: Item instance deleted successfully
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/admin/order/all:
+    get:
+      operationId: getAllOrders
+      tags:
+        - Admin
+      summary: Get all orders
+      description: Retrieves all orders in the system with optional filtering and pagination. Requires ADMIN or OWNER role.
+      parameters:
+        - name: status
+          in: query
+          description: Filter orders by status
+          required: true
+          schema:
+            $ref: '#/components/schemas/OrderStatusEnum'
+        - name: lastId
+          in: query
+          description: ID of the last order from the previous page (for keyset pagination)
+          required: false
+          schema:
+            $ref: '#/components/schemas/UUID'
+        - name: lastStartDate
+          in: query
+          description: Start date of the last order from the previous page (for keyset pagination)
+          required: false
+          schema:
+            $ref: '#/components/schemas/Timestamp'
+        - $ref: '#/components/parameters/SizeParam'
+        - name: dateSort
+          in: query
+          description: Sort direction by the order's start date — the day the rental begins.
+          required: false
+          schema:
+            $ref: '#/components/schemas/SortDirectionEnum'
+      responses:
+        '200':
+          description: Orders retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrdersResponseDto'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/v1/admin/order/{orderNumber}:
+    get:
+      operationId: getOrderInfo
+      tags:
+        - Admin
+      summary: Get order information
+      description: Retrieves detailed information about a specific order. Requires ADMIN or OWNER role.
+      parameters:
+        - name: orderNumber
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/OrderNumber'
+      responses:
+        '200':
+          description: Order information retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderResponseDto'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/admin/order/hold:
+    post:
+      operationId: holdOrder
+      tags:
+        - Admin
+      summary: Put an order on hold
+      description: >
+        Temporarily pauses processing without moving or cancelling the order. Reservations are kept, and every
+        lifecycle transition other than cancellation is refused until the order is resumed. Requires ADMIN or OWNER
+        role.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OrderHoldRequestDto'
+      responses:
+        '200':
+          description: Order put on hold successfully
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/v1/admin/order/fail:
+    post:
+      operationId: failOrder
+      tags:
+        - Admin
+      summary: Mark an order as failed
+      description: >
+        Records that the step the order is currently on did not succeed. The order does not move; its status still
+        says which step failed. Requires ADMIN or OWNER role.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OrderFailRequestDto'
+      responses:
+        '200':
+          description: Order marked as failed successfully
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/v1/admin/order/resume:
+    post:
+      operationId: resumeOrder
+      tags:
+        - Admin
+      summary: Resume a held or failed order
+      description: >
+        Puts a paused or failed order back into processing at the step it stopped on. When the failure is
+        NON_RETRYABLE, only an OWNER may resume the order; an ADMIN is refused. Requires ADMIN or OWNER role.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OrderResumeRequestDto'
+      responses:
+        '200':
+          description: Order resumed successfully
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/v1/admin/order/{orderNumber}/history:
+    get:
+      operationId: getOrderStatusHistory
+      tags:
+        - Admin
+      summary: Get order status history
+      description: >
+        Returns every recorded status and processing-state change for an order, oldest first, with the reason and the
+        administrator responsible. Requires ADMIN or OWNER role.
+      parameters:
+        - name: orderNumber
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/OrderNumber'
+      responses:
+        '200':
+          description: Order status history retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/OrderStatusHistoryResponseDto'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/admin/order/delete:
+    delete:
+      operationId: deleteOrder
+      tags:
+        - Admin
+      summary: Delete an order
+      description: Deletes an order. The order must be in CANCELLED or COMPLETED status. Requires ADMIN or OWNER role.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OrderDeleteRequestDto'
+      responses:
+        '200':
+          description: Order deleted successfully
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/admin/order/status:
+    patch:
+      operationId: updateOrderStatus
+      tags:
+        - Admin
+      summary: Update order status
+      description: Updates the status of an existing order and triggers corresponding email notifications.
+      parameters:
+        - name: orderNumber
+          in: query
+          description: The unique order number to update
+          required: true
+          schema:
+            $ref: '#/components/schemas/OrderNumber'
+        - name: status
+          in: query
+          description: The new status to set for the order
+          required: true
+          schema:
+            $ref: '#/components/schemas/OrderStatusEnum'
+        - name: reason
+          in: query
+          description: >
+            Why the status was changed. Recorded in the order's status history. Required when the new status is
+            CANCELLED — a cancellation destroys the booking, so it is never silent.
+          required: false
+          schema:
+            type: string
+            maxLength: 500
+        - name: expectedVersion
+          in: query
+          description: >
+            The order version the caller believes it is acting on. When supplied and stale, the request is rejected
+            with 409 before any change is made, so a stale admin screen cannot overwrite a colleague's update.
+          required: false
+          schema:
+            type: integer
+            format: int64
+            minimum: 0
+      responses:
+        '200':
+          description: Order status updated successfully
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /api/v1/admin/order/search:
+    get:
+      operationId: searchOrders
+      tags:
+        - Admin
+      summary: Search orders by order number
+      description: Returns a list of orders matching the search query by order number. Requires ADMIN or OWNER role.
+      parameters:
+        - name: query
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: List of matching orders
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/OrderSearchResponseDto'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/v1/admin/client/{clientId}:
+    get:
+      operationId: getClientAccountInfo
+      tags:
+        - Admin
+      summary: Get client information
+      description: Retrieves client information for admin use. Requires ADMIN or OWNER role.
+      parameters:
+        - name: clientId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/UUID'
+      responses:
+        '200':
+          description: Client information retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClientResponseDto'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/admin/warehouse/address:
+    post:
+      operationId: setWarehouseAddress
+      tags:
+        - Admin
+      summary: Set warehouse address
+      description: Sets the warehouse address based on the provided coordinates. Requires ADMIN or OWNER role.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WarehouseAddressRequestDto'
+      responses:
+        '201':
+          description: Warehouse address set successfully
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '503':
+          description: External service error (e.g., geocoding service unavailable)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+    get:
+      operationId: checkWarehouseAddress
+      tags:
+        - Admin
+      summary: Check warehouse address
+      description: Checks if a warehouse address has been set in the system. Requires ADMIN or OWNER role.
+      responses:
+        '200':
+          description: Warehouse address status retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WarehouseAddressResponseDto'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    delete:
+      operationId: deleteWarehouseAddress
+      tags:
+        - Admin
+      summary: Delete warehouse address
+      description: Deletes the warehouse address from the system if it exists. Requires ADMIN or OWNER role.
+      responses:
+        '200':
+          description: Warehouse address deleted successfully
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/admin/analytics/items/{itemName}/stats:
+    get:
+      operationId: getItemAnalytics
+      tags:
+        - Admin
+      summary: Get daily end-of-day item status snapshots.
+      description: >
+        Returns daily analytics for the period: one snapshot per day with the count of item instances
+        in each status (BOOKED, PENDING, MAINTENANCE, FREE) captured at the end of that day.
+        The period is inclusive: passing the same date for start and end returns a single day.
+        Format: `yyyy-MM-dd`.
+      parameters:
+        - $ref: '#/components/parameters/ItemNameVariable'
+        - $ref: '#/components/parameters/AnalyticsStartDateParam'
+        - $ref: '#/components/parameters/AnalyticsEndDateParam'
+      responses:
+        '200':
+          description: Analytics data retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ItemAnalyticsResponseDto'
+        '400':
+          description: Invalid request - malformed date (expected yyyy-MM-dd) or date range too large.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/admin/analytics/items/{itemName}/instances-kpi:
+    get:
+      operationId: getItemInstancesKpi
+      tags:
+        - Admin
+      summary: Get KPI per item instance.
+      description: >
+        Returns the KPI (usage ratio) for each instance.
+        The calculation is based on full 24-hour days.
+        Range is inclusive of the end date.
+        Format: `yyyy-MM-dd`.
+      parameters:
+        - $ref: '#/components/parameters/ItemNameVariable'
+        - $ref: '#/components/parameters/AnalyticsStartDateParam'
+        - $ref: '#/components/parameters/AnalyticsEndDateParam'
+      responses:
+        '200':
+          description: KPI data retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ItemInstancesKpiResponseDto'
+        '400':
+          description: Invalid request - malformed date (expected yyyy-MM-dd) or date range too large.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  # ============================= Admin Finance =============================
+  /api/v1/admin/finance/payment:
+    post:
+      operationId: recordOrderPayment
+      tags:
+        - Admin
+      summary: Record a rental payment received from the client
+      description: >
+        Appends a payment row to the order's money ledger. Recording is allowed from the moment the courier leaves
+        (DELIVERING) until the order's end of life, and the amount must not exceed what remains due. The ledger is
+        append-only: a mistake is fixed by an OWNER reversal, never by editing. Requires ADMIN or OWNER role.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FinancePaymentRequestDto'
+      responses:
+        '201':
+          description: Payment recorded successfully
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/admin/finance/deposit/receive:
+    post:
+      operationId: receiveOrderDeposit
+      tags:
+        - Admin
+      summary: Record the security deposit received from the client
+      description: >
+        Appends a deposit-received row to the order's money ledger. The courier collects the deposit together with
+        the rental money, so the window matches payments (from DELIVERING on), and the amount must not exceed the
+        deposit still uncollected. Requires ADMIN or OWNER role.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FinanceDepositRequestDto'
+      responses:
+        '201':
+          description: Deposit receipt recorded successfully
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/admin/finance/deposit/return:
+    post:
+      operationId: returnOrderDeposit
+      tags:
+        - Admin
+      summary: Record the security deposit returned to the client
+      description: >
+        Appends a deposit-returned row to the order's money ledger. The deposit is settled when the items come back
+        to the courier, so recording opens with the return (RETURNING or COMPLETED), and the amount must not exceed
+        the deposit currently held. Requires ADMIN or OWNER role.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FinanceDepositRequestDto'
+      responses:
+        '201':
+          description: Deposit return recorded successfully
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/admin/finance/deposit/withhold:
+    post:
+      operationId: withholdOrderDeposit
+      tags:
+        - Admin
+      summary: Withhold part of the deposit for damage
+      description: >
+        Appends a deposit-withheld row to the order's money ledger, converting that part of the client's deposit into
+        damage compensation. Opens with the return (RETURNING or COMPLETED); the amount must not exceed the deposit
+        currently held, and the reason is mandatory. Requires ADMIN or OWNER role.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FinanceDepositWithholdRequestDto'
+      responses:
+        '201':
+          description: Deposit withholding recorded successfully
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/admin/finance/order/{orderNumber}:
+    get:
+      operationId: getOrderFinance
+      tags:
+        - Admin
+      summary: Get the order's finance card
+      description: >
+        The order's money at a glance — what is billed, paid and still due, and where its deposit stands — together
+        with the full charge and payment history, reversals included. Requires ADMIN or OWNER role.
+      parameters:
+        - name: orderNumber
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/OrderNumber'
+      responses:
+        '200':
+          description: Order finance retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderFinanceResponseDto'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/admin/finance/unpaid-orders:
+    get:
+      operationId: getUnpaidOrders
+      tags:
+        - Admin
+      summary: List delivered orders that are not fully paid
+      description: >
+        Orders the business has delivered (ACTIVE, RETURNING or COMPLETED) whose payable charges exceed the rental
+        payments received — the money still owed, order by order. Requires ADMIN or OWNER role.
+      responses:
+        '200':
+          description: Unpaid orders retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UnpaidOrdersResponseDto'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  # ============================= Client Controller =============================
+  /api/v1/client/info:
+    get:
+      operationId: getClientInfo
+      tags:
+        - Client
+      summary: Get client information
+      description: Retrieves the authenticated client's information. Requires CLIENT role.
+      responses:
+        '200':
+          description: Client information retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClientResponseDto'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/v1/client/update:
+    patch:
+      operationId: updateClientAccount
+      tags:
+        - Client
+      summary: Update client account
+      description: Updates the authenticated client's account information. Requires CLIENT role.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ClientUpdateRequestDto'
+      responses:
+        '200':
+          description: Client account updated successfully
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/v1/client/change-password:
+    patch:
+      operationId: changeClientPassword
+      tags:
+        - Client
+      summary: Change client password
+      description: Changes the authenticated client's password. Requires CLIENT role.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ClientChangePasswordRequestDto'
+      responses:
+        '200':
+          description: Password changed successfully
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/v1/client/deactivate-account:
+    patch:
+      operationId: deactivateClientAccount
+      tags:
+        - Client
+      summary: Deactivate client account
+      description: Deactivates the authenticated client's account. Requires CLIENT role.
+      responses:
+        '200':
+          description: Account deactivated successfully
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/v1/client/order/create:
+    post:
+      operationId: createClientOrder
+      tags:
+        - Client
+      summary: Create a new order
+      description: Creates a new order for the authenticated client. Requires CLIENT role.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OrderCreateRequestDto'
+      responses:
+        '201':
+          description: Order created successfully
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/client/order/{orderNumber}:
+    get:
+      operationId: getClientOrderInfo
+      tags:
+        - Client
+      summary: Get order information
+      description: Retrieves detailed information about a specific order for the authenticated client. Requires CLIENT role.
+      parameters:
+        - name: orderNumber
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/OrderNumber'
+      responses:
+        '200':
+          description: Order information retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderResponseDto'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/client/order/cancel:
+    patch:
+      operationId: cancelClientOrder
+      tags:
+        - Client
+      summary: Cancel an order
+      description: Cancels an existing order for the authenticated client. Requires CLIENT role.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OrderCancelRequestDto'
+      responses:
+        '200':
+          description: Order cancelled successfully
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/client/order/all:
+    get:
+      operationId: getClientOrders
+      tags:
+        - Client
+      summary: Get all orders
+      description: Retrieves all orders for the authenticated client. Requires CLIENT role.
+      responses:
+        '200':
+          description: Orders retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrdersResponseDto'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/v1/client/order/extend:
+    patch:
+      operationId: extendClientOrder
+      tags:
+        - Client
+      summary: Extend an order
+      description: Extends the rental period of an existing order for the authenticated client. Requires CLIENT role.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OrderExtendRequestDto'
+      responses:
+        '200':
+          description: Order extended successfully
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/client/order/calculate-rental-cost:
+    post:
+      operationId: calculateRentalCost
+      tags:
+        - Client
+      summary: Calculate rental cost
+      description: Calculates the rental cost for a potential order based on the provided parameters. Requires CLIENT role.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RentalCostCalculationRequestDto'
+      responses:
+        '200':
+          description: Rental cost calculated successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RentalCostCalculationResponseDto'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/v1/client/order/calculate-delivery-cost:
+    post:
+      operationId: calculateDeliveryCost
+      tags:
+        - Client
+      summary: Calculate delivery cost
+      description: Calculates the delivery cost for a potential order. The order is delivered under the largest delivery tariff among the requested items; item-specific installation services are charged on top per unit. Requires CLIENT role.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DeliveryCostCalculationRequestDto'
+      responses:
+        '200':
+          description: Delivery cost calculated successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeliveryCostCalculationResponseDto'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/v1/client/order/pre-reserve:
+    post:
+      operationId: preReserveClientOrder
+      tags:
+        - Client
+      summary: Pre-reserve items
+      description: Creates temporary reservation slots for the items to lock them while the user completes the checkout. These slots should expire automatically if not converted to an order. Requires CLIENT role.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OrderPreReserveRequestDto'
+      responses:
+        '200':
+          description: Items pre-reserved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PreReservationResponseDto'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+    delete:
+      operationId: clearPreReservedClientOrder
+      tags:
+        - Client
+      summary: Clear pre-reserved items
+      description: Clears all pre-reserved items for the current client. Requires CLIENT role.
+      responses:
+        '204':
+          description: Pre-reserved items cleared successfully
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/v1/client/order/address:
+    patch:
+      operationId: updateClientOrderAddress
+      tags:
+        - Client
+      summary: Update order address
+      description: Updates the delivery address of an existing order. Requires CLIENT role.
+      parameters:
+        - name: orderNumber
+          in: query
+          description: The unique order number to update
+          required: true
+          schema:
+            $ref: '#/components/schemas/OrderNumber'
+        - name: latlng
+          in: query
+          description: The new latitude and longitude of the order address
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Order address updated successfully
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  # ============================= Public Controller =============================
+  /api/v1/public/client/authenticate:
+    post:
+      operationId: authenticateClient
+      tags:
+        - Public
+      summary: Authenticate client
+      description: Authenticates a client and starts an HTTP session.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ClientAuthenticationRequestDto'
+      responses:
+        '200':
+          description: Client authenticated successfully
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          description: Invalid email or password, or the account is deactivated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+
+  /api/v1/public/client/register:
+    post:
+      operationId: registerClient
+      tags:
+        - Public
+      summary: Register client
+      description: Registers a new client in the system.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ClientRegisterRequestDto'
+      responses:
+        '201':
+          description: Client registered successfully
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+
+  /api/v1/public/employee/authenticate:
+    post:
+      operationId: authenticateEmployee
+      tags:
+        - Public
+      summary: Authenticate employee
+      description: Authenticates an employee and starts an HTTP session.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EmployeeAuthenticationRequestDto'
+      responses:
+        '200':
+          description: Employee authenticated successfully
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          description: Invalid email or password, or the account is not approved yet
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+
+  /api/v1/public/employee/register:
+    post:
+      operationId: registerEmployee
+      tags:
+        - Public
+      summary: Register employee
+      description: Registers a new employee. The account is initially disabled and requires admin approval.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EmployeeRegisterRequestDto'
+      responses:
+        '201':
+          description: Employee registered successfully
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+
+  /api/v1/public/item/info:
+    get:
+      operationId: getItemInfo
+      tags:
+        - Public
+      summary: Get item information
+      description: Retrieves detailed information about a specific item, including its files and instances.
+      parameters:
+        - $ref: '#/components/parameters/ItemNameParam'
+      responses:
+        '200':
+          description: Item information retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ItemResponseDto'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/public/item/info/available:
+    get:
+      operationId: getItemAvailableInfo
+      tags:
+        - Public
+      summary: Get item with available instances
+      description: Retrieves detailed information about a specific item and filters its instances by availability in the specified date range.
+      parameters:
+        - $ref: '#/components/parameters/ItemNameParam'
+        - $ref: '#/components/parameters/StartDateParam'
+        - $ref: '#/components/parameters/EndDateParam'
+      responses:
+        '200':
+          description: Available item information retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ItemResponseDto'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/public/item/all:
+    get:
+      operationId: getAllItems
+      tags:
+        - Public
+      summary: Get all items
+      description: Retrieves all items, optionally filtered by status and paginated.
+      parameters:
+        - $ref: '#/components/parameters/ItemCategoryParam'
+        - $ref: '#/components/parameters/PageParam'
+        - $ref: '#/components/parameters/SizeParam'
+        - $ref: '#/components/parameters/PriceSortParam'
+      responses:
+        '200':
+          description: Items retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ItemsResponseDto'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+
+  /api/v1/public/item/available:
+    get:
+      operationId: getAvailableItems
+      tags:
+        - Public
+      summary: Get available items
+      description: Retrieves all available items for the specified date range, paginated. This method checks that item instances' unavailable dates don't intersect with the provided date range.
+      parameters:
+        - $ref: '#/components/parameters/StartDateParam'
+        - $ref: '#/components/parameters/EndDateParam'
+        - $ref: '#/components/parameters/ItemCategoryParam'
+        - $ref: '#/components/parameters/PageParam'
+        - $ref: '#/components/parameters/SizeParam'
+        - $ref: '#/components/parameters/PriceSortParam'
+      responses:
+        '200':
+          description: Available items retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ItemsResponseDto'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+
+  /api/v1/public/items/categories/counts:
+    get:
+      operationId: getCategoryCounts
+      tags:
+        - Public
+      summary: Get category counts
+      description: Retrieves counts of items per category, optionally filtered by availability in a date range.
+      parameters:
+        - name: startDate
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/Timestamp'
+          description: Optional start date for availability check.
+        - name: endDate
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/Timestamp'
+          description: Optional end date for availability check.
+      responses:
+        '200':
+          description: Category counts retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CategoryCountResponseDto'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+
+  /api/v1/public/item/search:
+    get:
+      operationId: searchItems
+      tags:
+        - Public
+      summary: Autocomplete search for items
+      parameters:
+        - name: query
+          in: query
+          description: Search query (name or description)
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: List of matching items
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ItemSearchResponseDto'
+
+  /api/v1/public/support/contacts:
+    get:
+      operationId: getSupportContacts
+      tags:
+        - Public
+      summary: Get support contacts
+      description: Retrieves public support contact information (WhatsApp, Telegram, Instagram). Returns 204 if not yet configured.
+      responses:
+        '200':
+          description: Support contacts retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SupportContactsResponseDto'
+        '204':
+          description: Support contacts not yet configured
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /api/v1/admin/support/contacts:
+    put:
+      operationId: updateSupportContacts
+      tags:
+        - Admin
+      summary: Update support contacts
+      description: Updates public support contact information. Requires ADMIN or OWNER role.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SupportContactsRequestDto'
+      responses:
+        '200':
+          description: Support contacts updated successfully
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /api/v1/public/support/chat:
+    post:
+      operationId: chatWithSupport
+      tags:
+        - Ai
+      summary: Chat with AI support assistant
+      description: >-
+        Sends a message to the AI support assistant.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChatRequestDto'
+      responses:
+        '200':
+          description: AI response received successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChatResponseDto'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '429':
+          description: Too many requests — rate limit exceeded
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /api/v1/internal/support/chat:
+    post:
+      operationId: chatWithInternalSupport
+      tags:
+        - Ai
+      summary: Chat with the internal AI assistant
+      description: >-
+        Staff-facing counterpart to the customer chat assistant. Requires OWNER, ADMIN or COURIER. It is read-only and
+        answers from the catalog, the rental conditions and the lookups the caller's role carries; a lookup a role does
+        not carry is refused rather than answered. Governed by its own kill switch, so it can be stopped without
+        affecting customer support.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChatRequestDto'
+      responses:
+        '200':
+          description: AI response received successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChatResponseDto'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          description: Too many requests — rate limit exceeded
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /api/v1/admin/ai-assistant/status:
+    get:
+      operationId: getAiAssistantStatus
+      tags:
+        - Ai
+      summary: Get the AI assistant ON/OFF state
+      description: >-
+        Returns whether the AI support assistant is currently enabled. The state is stored in the backend and
+        shared by every application instance, so this is the authoritative value for a control in the admin UI.
+        Requires ADMIN or OWNER role.
+      responses:
+        '200':
+          description: AI assistant state retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AiAssistantStatusResponseDto'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /api/v1/admin/ai-assistant/toggle:
+    put:
+      operationId: toggleAiAssistant
+      tags:
+        - Ai
+      summary: Turn the AI assistant on or off
+      description: >-
+        Switches the AI support assistant on or off at runtime, without a restart. While it is off, new chat
+        requests are refused before any model call, tool lookup, prompt build or conversation history access
+        happens. The state is persisted in the backend and shared by every instance, so a disable applies
+        fleet-wide. The request states the desired state explicitly, so repeating it is safe. Returns the state
+        actually stored so the client can refresh its switch control immediately. Requires ADMIN or OWNER role.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AiAssistantToggleRequestDto'
+      responses:
+        '200':
+          description: AI assistant state updated successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AiAssistantStatusResponseDto'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /api/v1/admin/rental-conditions:
+    put:
+      operationId: updateRentalConditions
+      tags:
+        - Admin
+      summary: Update rental conditions
+      description: Replaces all existing rental conditions with the provided list. Requires ADMIN or OWNER role.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RentalConditionsRequestDto'
+      responses:
+        '200':
+          description: Rental conditions updated successfully
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /api/v1/admin/delivery-tariff-pricing/all:
+    get:
+      operationId: getAllDeliveryTariffPricings
+      tags:
+        - Admin
+      summary: Get all delivery tariff pricings
+      description: Returns all configured delivery tariff prices across currencies. Requires ADMIN or OWNER role.
+      responses:
+        '200':
+          description: Delivery tariff pricings retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/DeliveryTariffPricingResponseDto'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /api/v1/admin/delivery-tariff-pricing/create:
+    post:
+      operationId: createDeliveryTariffPricing
+      tags:
+        - Admin
+      summary: Create or overwrite a delivery tariff pricing
+      description: >
+        Creates the delivery price for a (tariff, currency) pair. When a price for the pair already exists,
+        it is overwritten with the submitted value (upsert). Requires ADMIN or OWNER role.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DeliveryTariffPricingRequestDto'
+      responses:
+        '201':
+          description: Delivery tariff pricing created or overwritten successfully
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/v1/admin/delivery-tariff-pricing/delete:
+    delete:
+      operationId: deleteDeliveryTariffPricing
+      tags:
+        - Admin
+      summary: Delete a delivery tariff pricing
+      description: Deletes the delivery price of an existing (tariff, currency) pair. Requires ADMIN or OWNER role.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DeliveryTariffPricingDeleteRequestDto'
+      responses:
+        '200':
+          description: Delivery tariff pricing deleted successfully
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  # ============================= Employee Controller =============================
+  /api/v1/employee/info:
+    get:
+      operationId: getEmployeeInfo
+      tags:
+        - Employee
+      summary: Get employee information
+      description: Retrieves the authenticated employee's information. Requires EMPLOYEE, ADMIN, or OWNER role.
+      responses:
+        '200':
+          description: Employee information retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmployeeResponseDto'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/v1/employee/change-password:
+    patch:
+      operationId: changeEmployeePassword
+      tags:
+        - Employee
+      summary: Change employee password
+      description: Changes the authenticated employee's password. Requires EMPLOYEE, ADMIN, or OWNER role.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EmployeeChangePasswordRequestDto'
+      responses:
+        '200':
+          description: Password changed successfully
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  # ============================= Owner Controller =============================
+  /api/v1/owner/employees:
+    get:
+      operationId: getEmployees
+      tags:
+        - Owner
+      summary: Get employees
+      description: Retrieves a list of employees, optionally filtered by status (active or pending). Requires OWNER role.
+      parameters:
+        - $ref: '#/components/parameters/EmployeeStatusParam'
+      responses:
+        '200':
+          description: Employees retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmployeesResponseDto'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/v1/owner/employee/activate:
+    patch:
+      operationId: activateEmployeeAccount
+      tags:
+        - Owner
+      summary: Activate employee account
+      description: Activates a pending employee account, enabling login access. Requires OWNER role.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EmployeeActivateRequestDto'
+      responses:
+        '200':
+          description: Employee account activated successfully
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/owner/employee/remove:
+    patch:
+      operationId: removeEmployeeAccount
+      tags:
+        - Owner
+      summary: Remove employee account
+      description: Removes an employee account from the system. Requires OWNER role.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EmployeeDeleteRequestDto'
+      responses:
+        '200':
+          description: Employee account removed successfully
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/owner/order/undo-transition:
+    post:
+      operationId: undoOrderTransition
+      tags:
+        - Owner
+      summary: Undo the order's last status transition
+      description: >
+        Corrects a wrongly recorded order by stepping it back to where its last transition came from, as recorded in
+        the order's own history — the target cannot be chosen, and repeated undo walks further back one audited step
+        at a time. A failure is cleared together with the undone step; a hold survives the correction and keeps the
+        order frozen. A cancelled or completed order is final. Restricted to OWNER, always requires a reason, and
+        never emails the customer: this corrects a record, it does not describe something that happened to the order.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OrderUndoRequestDto'
+      responses:
+        '200':
+          description: Last transition undone successfully
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+
+  # ============================= Owner Finance =============================
+  /api/v1/owner/finance/correction:
+    post:
+      operationId: correctOrderMoney
+      tags:
+        - Owner
+      summary: Record a manual money correction
+      description: >
+        Appends a manually signed row of the given kind to the order's money ledger — the owner's tool for fixing an
+        amount recorded wrong (e.g. minus 50,000 against an overstated payment). Status windows and amount caps do
+        not apply, but no bucket may be driven negative, and the reason is mandatory. Requires OWNER role.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FinanceCorrectionRequestDto'
+      responses:
+        '201':
+          description: Correction recorded successfully
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/owner/finance/reversal:
+    post:
+      operationId: reverseOrderPayment
+      tags:
+        - Owner
+      summary: Reverse a recorded money movement
+      description: >
+        Appends a reversal row that negates one payment-ledger row in full, referencing it. A row can be reversed
+        only once, and a reversal itself cannot be reversed — record the correct movement anew instead. The reason
+        is mandatory. Requires OWNER role.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FinanceReversalRequestDto'
+      responses:
+        '201':
+          description: Reversal recorded successfully
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/owner/finance/events:
+    get:
+      operationId: getFinanceEvents
+      tags:
+        - Owner
+      summary: List every ledger row of a period
+      description: >
+        Every charge and payment row whose business date falls into the period, oldest first — the raw material for
+        any analysis the endpoints do not cover. Amounts are net rows: reversals appear as their own negative rows.
+        Requires OWNER role.
+      parameters:
+        - $ref: '#/components/parameters/FinanceFromParam'
+        - $ref: '#/components/parameters/FinanceToParam'
+      responses:
+        '200':
+          description: Ledger rows retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FinanceEventsResponseDto'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/v1/owner/finance/events/export:
+    get:
+      operationId: exportFinanceEvents
+      tags:
+        - Owner
+      summary: Export the period's ledger rows as CSV
+      description: >
+        The same rows as the events endpoint, as one CSV table ready for a spreadsheet: both ledgers merged, one row
+        per event, empty cells where a column does not apply. Requires OWNER role.
+      parameters:
+        - $ref: '#/components/parameters/FinanceFromParam'
+        - $ref: '#/components/parameters/FinanceToParam'
+      responses:
+        '200':
+          description: CSV file with the period's ledger rows
+          headers:
+            Content-Disposition:
+              description: Attachment with a period-stamped file name.
+              schema:
+                type: string
+          content:
+            text/csv:
+              schema:
+                type: string
+                format: binary
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/v1/owner/finance/summary:
+    get:
+      operationId: getFinanceSummary
+      tags:
+        - Owner
+      summary: The period's key figures and their time series
+      description: >
+        Accrued (billed, net of reversals, deposits excluded) and collected (rental payments received) for the
+        period, the deposit flows, a time series at the requested granularity, and the same period immediately
+        before for comparison. Billed and collected are deliberately two numbers — they answer different questions.
+        Requires OWNER role.
+      parameters:
+        - $ref: '#/components/parameters/FinanceFromParam'
+        - $ref: '#/components/parameters/FinanceToParam'
+        - name: granularity
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/FinanceGranularityEnum'
+          description: Bucket size of the series; DAY when omitted.
+      responses:
+        '200':
+          description: Summary retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FinanceSummaryResponseDto'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/v1/owner/finance/breakdown:
+    get:
+      operationId: getFinanceBreakdown
+      tags:
+        - Owner
+      summary: One slice of the period's money
+      description: >
+        The period's accrued revenue grouped by the requested dimension, largest first. Item dimensions read the
+        charge ledger's snapshots, so renamed or deleted catalogue entries keep their history; rows a dimension does
+        not apply to (e.g. delivery fees in an item slice) are grouped under OTHER. The PAYMENT_METHOD dimension
+        slices collected rental payments instead. Requires OWNER role.
+      parameters:
+        - $ref: '#/components/parameters/FinanceFromParam'
+        - $ref: '#/components/parameters/FinanceToParam'
+        - name: dimension
+          in: query
+          required: true
+          schema:
+            $ref: '#/components/schemas/FinanceDimensionEnum'
+      responses:
+        '200':
+          description: Breakdown retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FinanceBreakdownResponseDto'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/v1/owner/finance/units:
+    get:
+      operationId: getFinanceUnits
+      tags:
+        - Owner
+      summary: Unit economics per item instance
+      description: >
+        Every instance of the fleet with its revenue in the period, days rented, lifetime revenue, purchase cost and
+        ROI — the figures behind "which units earn and which should not have been bought". Requires OWNER role.
+      parameters:
+        - $ref: '#/components/parameters/FinanceFromParam'
+        - $ref: '#/components/parameters/FinanceToParam'
+      responses:
+        '200':
+          description: Unit economics retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FinanceUnitsResponseDto'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/v1/owner/finance/unit-cost:
+    post:
+      operationId: setUnitPurchaseCost
+      tags:
+        - Owner
+      summary: Set what an item instance cost to buy
+      description: >
+        Stores the purchase cost and date on the instance — the owner's figures behind ROI and payback, entered
+        separately from catalogue data and visible only here. Sending a new value overwrites the old one. Requires
+        OWNER role.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UnitCostRequestDto'
+      responses:
+        '200':
+          description: Purchase cost saved successfully
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/owner/finance/expense:
+    post:
+      operationId: createExpense
+      tags:
+        - Owner
+      summary: Record a business expense
+      description: >
+        Adds an expense to the owner's journal — warehouse rent, a salary, a repair. A repair may name the item
+        instance it was spent on by serial number, which ties the cost to that unit's economics. Requires OWNER role.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ExpenseCreateRequestDto'
+      responses:
+        '201':
+          description: Expense recorded successfully
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/owner/finance/expense/{expenseId}:
+    delete:
+      operationId: deleteExpense
+      tags:
+        - Owner
+      summary: Delete a business expense
+      description: >
+        Removes an expense from the journal. Expenses are the owner's own records with nothing depending on them, so
+        a mistaken entry is simply deleted rather than reversed. Requires OWNER role.
+      parameters:
+        - name: expenseId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Expense deleted successfully
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/owner/finance/expenses:
+    get:
+      operationId: getExpenses
+      tags:
+        - Owner
+      summary: List the period's business expenses
+      description: Every expense whose business date falls into the period, oldest first. Requires OWNER role.
+      parameters:
+        - $ref: '#/components/parameters/FinanceFromParam'
+        - $ref: '#/components/parameters/FinanceToParam'
+      responses:
+        '200':
+          description: Expenses retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExpensesResponseDto'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/v1/owner/finance/profit:
+    get:
+      operationId: getFinanceProfit
+      tags:
+        - Owner
+      summary: The period's profit and loss
+      description: >
+        Puts the two sides together: rental payments collected and withheld-deposit income from the ledgers against
+        the expense journal, with the resulting profit and a month-by-month series. Cash-based — revenue counts when
+        it is paid, not when it is billed. The units bought in the period are shown beside the profit rather than
+        deducted from it, since the fleet is not depreciated. Requires OWNER role.
+      parameters:
+        - $ref: '#/components/parameters/FinanceFromParam'
+        - $ref: '#/components/parameters/FinanceToParam'
+      responses:
+        '200':
+          description: Profit report retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FinanceProfitResponseDto'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+components:
+  responses:
+    BadRequest:
+      description: Validation error
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+
+    Unauthorized:
+      description: Unauthorized
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+
+    Forbidden:
+      description: Forbidden - insufficient permissions
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+
+    NotFound:
+      description: Not found
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+
+    Conflict:
+      description: Resource already exists
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+
+    TooManyRequests:
+      description: Too many requests — rate limit exceeded. The Retry-After header says how many seconds to wait.
+      headers:
+        Retry-After:
+          description: Seconds until the limit resets
+          schema:
+            type: integer
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+
+    InternalServerError:
+      description: Internal server error
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+
+  # ============================= Parameters =============================
+  parameters:
+    # Path variables
+    ItemNameVariable:
+      name: itemName
+      in: path
+      required: true
+      schema:
+        $ref: '#/components/schemas/ItemName'
+      description: The unique name of the item model.
+
+    ItemInstanceSerialNumberVariable:
+      name: serialNumber
+      in: path
+      required: true
+      description: Unique manufacturer serial number.
+      schema:
+        $ref: '#/components/schemas/ItemInstanceSerialNumber'
+
+    # Query parameters
+    PageParam:
+      name: page
+      in: query
+      required: false
+      schema:
+        type: integer
+        default: 0
+        minimum: 0
+      description: The page number to retrieve (zero-based)
+
+    SizeParam:
+      name: size
+      in: query
+      required: false
+      schema:
+        type: integer
+        default: 10
+        minimum: 1
+        maximum: 100
+      description: The number of items per page (at most 100)
+
+    ItemNameParam:
+      name: itemName
+      in: query
+      required: true
+      schema:
+        $ref: '#/components/schemas/ItemName'
+      description: The unique name of the item model.
+
+    ItemCategoryParam:
+      name: category
+      in: query
+      required: false
+      schema:
+        $ref: '#/components/schemas/ItemCategoryEnum'
+      description: Optional filter for item category (e.g., ENTERTAINMENT, WORKSPACE, KITCHEN)
+
+    EmployeeStatusParam:
+      name: status
+      in: query
+      required: false
+      schema:
+        $ref: '#/components/schemas/EmployeeStatusEnum'
+      description: Optional filter for employee status (ACTIVE or PENDING)
+
+    StartDateParam:
+      name: startDate
+      in: query
+      required: true
+      schema:
+        $ref: '#/components/schemas/Timestamp'
+      description: The start date for the availability check in ISO format (e.g., 2025-08-30T00:00:00Z)
+
+    EndDateParam:
+      name: endDate
+      in: query
+      required: true
+      schema:
+        $ref: '#/components/schemas/Timestamp'
+      description: The end date for the availability check in ISO format (e.g., 2025-09-05T00:00:00Z)
+
+    AnalyticsStartDateParam:
+      name: startDate
+      in: query
+      required: true
+      schema:
+        $ref: '#/components/schemas/LocalDate'
+      description: Date in yyyy-MM-dd format. Period is inclusive.
+
+    AnalyticsEndDateParam:
+      name: endDate
+      in: query
+      required: true
+      schema:
+        $ref: '#/components/schemas/LocalDate'
+      description: Date in yyyy-MM-dd format. Period is inclusive.
+
+    FinanceFromParam:
+      name: from
+      in: query
+      required: true
+      schema:
+        $ref: '#/components/schemas/LocalDate'
+      description: First business date of the period, inclusive.
+
+    FinanceToParam:
+      name: to
+      in: query
+      required: true
+      schema:
+        $ref: '#/components/schemas/LocalDate'
+      description: Last business date of the period, inclusive.
+
+    PriceSortParam:
+      name: priceSort
+      in: query
+      required: false
+      schema:
+        $ref: '#/components/schemas/SortDirectionEnum'
+      description: Optional sort by price (ASC or DESC)
+
+  schemas:
+    # ============================= Request =============================
+    ClientAuthenticationRequestDto:
+      type: object
+      required:
+        - email
+        - password
+      properties:
+        email:
+          $ref: '#/components/schemas/Email'
+        password:
+          $ref: '#/components/schemas/Password'
+
+    ClientChangePasswordRequestDto:
+      type: object
+      required:
+        - currentPassword
+        - newPassword
+        - confirmationPassword
+      properties:
+        currentPassword:
+          $ref: '#/components/schemas/Password'
+        newPassword:
+          $ref: '#/components/schemas/Password'
+        confirmationPassword:
+          $ref: '#/components/schemas/Password'
+
+    ClientRegisterRequestDto:
+      type: object
+      required:
+        - email
+        - password
+        - firstName
+        - lastName
+        - phoneNumber
+      properties:
+        email:
+          $ref: '#/components/schemas/Email'
+        password:
+          $ref: '#/components/schemas/Password'
+        firstName:
+          $ref: '#/components/schemas/Name'
+        lastName:
+          $ref: '#/components/schemas/Name'
+        phoneNumber:
+          $ref: '#/components/schemas/PhoneNumber'
+
+    ClientUpdateRequestDto:
+      type: object
+      required:
+        - email
+        - phoneNumber
+        - firstName
+        - lastName
+      properties:
+        email:
+          $ref: '#/components/schemas/Email'
+        phoneNumber:
+          $ref: '#/components/schemas/PhoneNumber'
+        firstName:
+          $ref: '#/components/schemas/Name'
+        lastName:
+          $ref: '#/components/schemas/Name'
+
+    EmployeeActivateRequestDto:
+      type: object
+      required:
+        - email
+      properties:
+        email:
+          $ref: '#/components/schemas/Email'
+
+    EmployeeAuthenticationRequestDto:
+      type: object
+      required:
+        - email
+        - password
+      properties:
+        email:
+          $ref: '#/components/schemas/Email'
+        password:
+          $ref: '#/components/schemas/Password'
+
+    EmployeeChangePasswordRequestDto:
+      type: object
+      required:
+        - currentPassword
+        - newPassword
+        - confirmationPassword
+      properties:
+        currentPassword:
+          $ref: '#/components/schemas/Password'
+        newPassword:
+          $ref: '#/components/schemas/Password'
+        confirmationPassword:
+          $ref: '#/components/schemas/Password'
+
+    EmployeeRegisterRequestDto:
+      type: object
+      required:
+        - email
+        - password
+        - firstName
+        - lastName
+        - phoneNumber
+        - role
+      properties:
+        email:
+          $ref: '#/components/schemas/Email'
+        password:
+          $ref: '#/components/schemas/Password'
+        firstName:
+          $ref: '#/components/schemas/Name'
+        lastName:
+          $ref: '#/components/schemas/Name'
+        phoneNumber:
+          $ref: '#/components/schemas/PhoneNumber'
+        role:
+          $ref: '#/components/schemas/RoleEnum'
+
+    EmployeeDeleteRequestDto:
+      type: object
+      required:
+        - email
+      properties:
+        email:
+          $ref: '#/components/schemas/Email'
+
+    ItemCreateRequestDto:
+      type: object
+      required:
+        - name
+        - description
+        - category
+        - deliveryTariff
+        - pricings
+        - instances
+      properties:
+        name:
+          $ref: '#/components/schemas/ItemName'
+        description:
+          $ref: '#/components/schemas/ItemDescription'
+        category:
+          $ref: '#/components/schemas/ItemCategoryEnum'
+        deliveryTariff:
+          $ref: '#/components/schemas/DeliveryTariffEnum'
+        pricings:
+          type: array
+          items:
+            $ref: '#/components/schemas/ItemPricingRequestDto'
+        instances:
+          type: array
+          minItems: 1
+          description: Serial numbers of the physical instances created together with the item. At least one is required.
+          items:
+            $ref: '#/components/schemas/ItemInstanceSerialNumber'
+
+    ItemDeleteRequestDto:
+      type: object
+      required:
+        - name
+      properties:
+        name:
+          $ref: '#/components/schemas/ItemName'
+
+    ItemInstanceCreateRequestDto:
+      type: object
+      required:
+        - name
+        - serialNumber
+      properties:
+        name:
+          $ref: '#/components/schemas/ItemName'
+        serialNumber:
+          $ref: '#/components/schemas/ItemInstanceSerialNumber'
+
+    ItemInstanceDeleteRequestDto:
+      type: object
+      required:
+        - serialNumber
+      properties:
+        serialNumber:
+          $ref: '#/components/schemas/ItemInstanceSerialNumber'
+
+    AiAssistantToggleRequestDto:
+      type: object
+      required:
+        - enabled
+      properties:
+        enabled:
+          type: boolean
+          description: Desired state of the AI assistant. False blocks new chat requests immediately.
+
+    AiAssistantStatusResponseDto:
+      type: object
+      required:
+        - enabled
+      properties:
+        enabled:
+          type: boolean
+          description: Current state of the AI assistant as stored in the backend.
+
+    ItemInstanceToggleRequestDto:
+      type: object
+      required:
+        - serialNumber
+      properties:
+        serialNumber:
+          $ref: '#/components/schemas/ItemInstanceSerialNumber'
+
+    ItemInstanceToggleResponseDto:
+      type: object
+      required:
+        - serialNumber
+        - enabled
+      properties:
+        serialNumber:
+          $ref: '#/components/schemas/ItemInstanceSerialNumber'
+        enabled:
+          type: boolean
+          description: Updated enabled state of the item instance after the toggle.
+
+    ItemPricingRequestDto:
+      type: object
+      required:
+        - currency
+        - pricePerWeek
+        - pricePerMonth
+        - pricePerTwoMonths
+        - pricePerThreeMonths
+      properties:
+        currency:
+          $ref: '#/components/schemas/CurrencyEnum'
+        pricePerWeek:
+          $ref: '#/components/schemas/Price'
+        pricePerMonth:
+          $ref: '#/components/schemas/Price'
+        pricePerTwoMonths:
+          $ref: '#/components/schemas/Price'
+        pricePerThreeMonths:
+          $ref: '#/components/schemas/Price'
+        installationCost:
+          # Optional installation/setup service price per unit in minor units. Omit when the item does not require installation.
+          $ref: '#/components/schemas/Price'
+
+    ItemUpdateRequestDto:
+      type: object
+      required:
+        - name
+        - description
+        - category
+        - deliveryTariff
+      properties:
+        name:
+          $ref: '#/components/schemas/ItemName'
+        description:
+          $ref: '#/components/schemas/ItemDescription'
+        category:
+          $ref: '#/components/schemas/ItemCategoryEnum'
+        deliveryTariff:
+          $ref: '#/components/schemas/DeliveryTariffEnum'
+        pricings:
+          type: array
+          nullable: true
+          items:
+            $ref: '#/components/schemas/ItemPricingRequestDto'
+
+    ItemFilesUpdateRequestDto:
+      type: object
+      required:
+        - itemName
+        - slots
+      properties:
+        itemName:
+          $ref: '#/components/schemas/ItemName'
+        slots:
+          type: array
+          minItems: 1
+          maxItems: 10
+          description: >
+            Final list of the item's files in display order. Each slot references either an
+            existing file kept on the item or one of the uploaded files. Existing files not
+            listed here are removed; every uploaded file must be referenced exactly once.
+          items:
+            $ref: '#/components/schemas/ItemFileSlotDto'
+
+    ItemFileSlotDto:
+      type: object
+      description: One position in the item's file list. Exactly one of the fields must be set.
+      properties:
+        fileName:
+          type: string
+          maxLength: 100
+          description: Storage key of an existing item file to keep (the file name part of its public URL).
+          example: "3f2c9a4e-6d1b-4b0e-9f7d-2a9c1e5b7d10.jpg"
+        newFileIndex:
+          type: integer
+          minimum: 0
+          description: Zero-based index of one of the uploaded files.
+          example: 0
+
+    ItemInstanceUpdateRequestDto:
+      type: object
+      required:
+        - currentSerialNumber
+        - newSerialNumber
+      properties:
+        currentSerialNumber:
+          $ref: '#/components/schemas/ItemInstanceSerialNumber'
+        newSerialNumber:
+          $ref: '#/components/schemas/ItemInstanceSerialNumber'
+
+    EmailSendRequestDto:
+      type: object
+      required:
+        - to
+        - subject
+        - body
+      properties:
+        to:
+          $ref: '#/components/schemas/Email'
+        subject:
+          type: string
+          minLength: 1
+          maxLength: 255
+        body:
+          type: string
+          minLength: 1
+          maxLength: 5000
+
+    OrderCancelRequestDto:
+      type: object
+      required:
+        - orderNumber
+      properties:
+        orderNumber:
+          $ref: '#/components/schemas/OrderNumber'
+
+    OrderDeleteRequestDto:
+      type: object
+      required:
+        - orderNumber
+      properties:
+        orderNumber:
+          $ref: '#/components/schemas/OrderNumber'
+
+    OrderUndoRequestDto:
+      type: object
+      required:
+        - orderNumber
+        - reason
+      properties:
+        orderNumber:
+          $ref: '#/components/schemas/OrderNumber'
+        reason:
+          type: string
+          minLength: 3
+          maxLength: 500
+          description: Why the record is being corrected. Required — this is the only record of why.
+        expectedVersion:
+          type: integer
+          format: int64
+          minimum: 0
+          description: The order version the caller believes it is acting on. Rejected with 409 when stale.
+
+    OrderHoldRequestDto:
+      type: object
+      required:
+        - orderNumber
+        - internalMessage
+      properties:
+        orderNumber:
+          $ref: '#/components/schemas/OrderNumber'
+        internalMessage:
+          type: string
+          minLength: 3
+          maxLength: 500
+          description: >
+            Internal note on why the order is being paused. Required — a hold with no stated reason is not auditable.
+            Recorded as the reason in the order's history (staff-only); never shown to the customer.
+        clientMessage:
+          type: string
+          minLength: 3
+          maxLength: 500
+          description: >
+            What the customer is told, in the notification email and as the order's processingReason. Optional —
+            when absent the customer is notified of the hold without a stated reason.
+        expectedVersion:
+          type: integer
+          format: int64
+          minimum: 0
+          description: The order version the caller believes it is acting on. Rejected with 409 when stale.
+
+    OrderFailRequestDto:
+      type: object
+      required:
+        - orderNumber
+        - internalMessage
+        - failureKind
+      properties:
+        orderNumber:
+          $ref: '#/components/schemas/OrderNumber'
+        internalMessage:
+          type: string
+          minLength: 3
+          maxLength: 500
+          description: >
+            Internal note on what went wrong. Required. Recorded as the reason in the order's history (staff-only);
+            never shown to the customer.
+        clientMessage:
+          type: string
+          minLength: 3
+          maxLength: 500
+          description: >
+            What the customer is told, in the notification email and as the order's processingReason. Optional —
+            when absent the customer is notified without a stated reason.
+        failureKind:
+          $ref: '#/components/schemas/FailureKindEnum'
+        expectedVersion:
+          type: integer
+          format: int64
+          minimum: 0
+          description: The order version the caller believes it is acting on. Rejected with 409 when stale.
+
+    OrderResumeRequestDto:
+      type: object
+      required:
+        - orderNumber
+      properties:
+        orderNumber:
+          $ref: '#/components/schemas/OrderNumber'
+        reason:
+          type: string
+          maxLength: 500
+          description: Optional note on why processing could resume.
+        expectedVersion:
+          type: integer
+          format: int64
+          minimum: 0
+          description: The order version the caller believes it is acting on. Rejected with 409 when stale.
+
+    OrderExtendRequestDto:
+      type: object
+      required:
+        - orderNumber
+        - extraDays
+      properties:
+        orderNumber:
+          $ref: '#/components/schemas/OrderNumber'
+        extraDays:
+          type: integer
+          minimum: 1
+
+    OrderCreateRequestDto:
+      type: object
+      required:
+        - startDate
+        - endDate
+        - latlng
+        - paymentMethod
+        - deliveryInfo
+        - items
+      properties:
+        startDate:
+          $ref: '#/components/schemas/Timestamp'
+        endDate:
+          $ref: '#/components/schemas/Timestamp'
+        latlng:
+          $ref: '#/components/schemas/LatLng'
+        paymentMethod:
+          $ref: '#/components/schemas/PaymentMethodEnum'
+        deliveryInfo:
+          $ref: '#/components/schemas/OrderDeliveryInfoRequestDto'
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/OrderItemRequestDto'
+
+    RentalCostCalculationRequestDto:
+      type: object
+      required:
+        - startDate
+        - endDate
+        - items
+      properties:
+        startDate:
+          $ref: '#/components/schemas/Timestamp'
+        endDate:
+          $ref: '#/components/schemas/Timestamp'
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/RentalCostCalculationItemRequestDto'
+
+    DeliveryCostCalculationRequestDto:
+      type: object
+      required:
+        - items
+      properties:
+        items:
+          type: array
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/DeliveryCostCalculationItemRequestDto'
+
+    DeliveryCostCalculationItemRequestDto:
+      type: object
+      required:
+        - itemName
+        - quantity
+      properties:
+        itemName:
+          $ref: '#/components/schemas/ItemName'
+        quantity:
+          $ref: '#/components/schemas/ItemQuantity'
+
+    DeliveryTariffPricingRequestDto:
+      type: object
+      required:
+        - deliveryTariff
+        - currency
+        - price
+      properties:
+        deliveryTariff:
+          $ref: '#/components/schemas/DeliveryTariffEnum'
+        currency:
+          $ref: '#/components/schemas/CurrencyEnum'
+        price:
+          # Bundled delivery service price (delivery, assembly, connection and pickup) in minor units; must be positive.
+          $ref: '#/components/schemas/Price'
+
+    DeliveryTariffPricingDeleteRequestDto:
+      type: object
+      required:
+        - deliveryTariff
+        - currency
+      properties:
+        deliveryTariff:
+          $ref: '#/components/schemas/DeliveryTariffEnum'
+        currency:
+          $ref: '#/components/schemas/CurrencyEnum'
+
+    DeliveryTariffPricingResponseDto:
+      type: object
+      required:
+        - deliveryTariff
+        - currency
+        - price
+      properties:
+        deliveryTariff:
+          $ref: '#/components/schemas/DeliveryTariffEnum'
+        currency:
+          $ref: '#/components/schemas/CurrencyEnum'
+        price:
+          $ref: '#/components/schemas/Price'
+
+    OrderPreReserveRequestDto:
+      type: object
+      required:
+        - startDate
+        - endDate
+        - items
+      properties:
+        startDate:
+          $ref: '#/components/schemas/Timestamp'
+        endDate:
+          $ref: '#/components/schemas/Timestamp'
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/OrderItemRequestDto'
+
+    RentalCostCalculationItemRequestDto:
+      type: object
+      required:
+        - itemName
+        - quantity
+      properties:
+        itemName:
+          $ref: '#/components/schemas/ItemName'
+        quantity:
+          $ref: '#/components/schemas/ItemQuantity'
+
+    OrderItemRequestDto:
+      type: object
+      required:
+        - itemName
+        - instancesSerialNumbers
+      properties:
+        itemName:
+          $ref: '#/components/schemas/ItemName'
+        instancesSerialNumbers:
+          type: array
+          items:
+            $ref: '#/components/schemas/ItemInstanceSerialNumber'
+
+    OrderDeliveryInfoRequestDto:
+      type: object
+      required:
+        - priorityDelivery
+      properties:
+        priorityDelivery:
+          type: boolean
+        deliveryTime:
+          $ref: '#/components/schemas/Time'
+
+    WarehouseAddressRequestDto:
+      type: object
+      required:
+        - latlng
+      properties:
+        latlng:
+          $ref: '#/components/schemas/LatLng'
+
+    SupportContactsRequestDto:
+      type: object
+      required:
+        - whatsappPhone
+        - telegramChannel
+        - telegramSupport
+        - instagramUsername
+      properties:
+        whatsappPhone:
+          $ref: '#/components/schemas/PhoneNumber'
+        telegramChannel:
+          type: string
+          description: Telegram channel username (5-32 chars, letters, numbers, underscores)
+          example: "GromRent"
+        telegramSupport:
+          type: string
+          description: Telegram support username (5-32 chars, letters, numbers, underscores)
+          example: "GromRentAsk"
+        instagramUsername:
+          type: string
+          description: Instagram username (1-30 chars, letters, numbers, dots, underscores)
+          example: "gromrent"
+
+    ChatRequestDto:
+      type: object
+      required:
+        - message
+      properties:
+        message:
+          type: string
+          minLength: 1
+          maxLength: 500
+          description: User question for the AI support assistant
+          example: "How much is the security deposit?"
+        conversationId:
+          type: string
+          maxLength: 36
+          nullable: true
+          description: >-
+            Identifier of the conversation to continue, as returned by a previous reply. Omit it to start a new
+            conversation. An unknown, malformed or expired identifier also starts a new conversation rather than
+            failing the request.
+          example: "6b1f2c34-5d6e-47a8-9b0c-1d2e3f4a5b6c"
+
+    RentalConditionsRequestDto:
+      type: object
+      required:
+        - conditions
+      properties:
+        conditions:
+          type: array
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/RentalConditionRequestDto'
+
+    RentalConditionRequestDto:
+      type: object
+      required:
+        - title
+        - content
+        - sortOrder
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 100
+          description: Short title of the rental condition
+          example: Security deposit
+        content:
+          type: string
+          minLength: 1
+          maxLength: 1000
+          description: Full description of the rental condition
+          example: A security deposit equal to one month's rent is required.
+        sortOrder:
+          type: integer
+          minimum: 1
+          description: Display order of the condition (ascending)
+          example: 1
+
+    # ============================= Finance Request =============================
+    FinancePaymentRequestDto:
+      type: object
+      required:
+        - orderNumber
+        - amount
+        - method
+      properties:
+        orderNumber:
+          $ref: '#/components/schemas/OrderNumber'
+        amount:
+          $ref: '#/components/schemas/Price'
+        method:
+          # How the money actually arrived, which may differ from the order's payment intent.
+          $ref: '#/components/schemas/PaymentMethodEnum'
+        occurredOn:
+          description: Business date the money changed hands; defaults to today. Never in the future.
+          $ref: '#/components/schemas/LocalDate'
+        note:
+          type: string
+          maxLength: 500
+
+    FinanceDepositRequestDto:
+      type: object
+      required:
+        - orderNumber
+        - amount
+      properties:
+        orderNumber:
+          $ref: '#/components/schemas/OrderNumber'
+        amount:
+          $ref: '#/components/schemas/Price'
+        method:
+          $ref: '#/components/schemas/PaymentMethodEnum'
+        occurredOn:
+          description: Business date the money changed hands; defaults to today. Never in the future.
+          $ref: '#/components/schemas/LocalDate'
+        note:
+          type: string
+          maxLength: 500
+
+    FinanceDepositWithholdRequestDto:
+      type: object
+      required:
+        - orderNumber
+        - amount
+        - note
+      properties:
+        orderNumber:
+          $ref: '#/components/schemas/OrderNumber'
+        amount:
+          $ref: '#/components/schemas/Price'
+        note:
+          type: string
+          maxLength: 500
+          description: Why part of the client's deposit becomes the business's money, e.g. the damage found.
+        occurredOn:
+          description: Business date of the decision; defaults to today. Never in the future.
+          $ref: '#/components/schemas/LocalDate'
+
+    FinanceCorrectionRequestDto:
+      type: object
+      required:
+        - orderNumber
+        - kind
+        - amount
+        - note
+      properties:
+        orderNumber:
+          $ref: '#/components/schemas/OrderNumber'
+        kind:
+          $ref: '#/components/schemas/OrderPaymentKindEnum'
+        amount:
+          $ref: '#/components/schemas/SignedAmount'
+        note:
+          type: string
+          maxLength: 500
+          description: Why the correction is needed. Mandatory — a manual row without a reason is unauditable.
+        occurredOn:
+          description: Business date the correction belongs to; defaults to today. Never in the future.
+          $ref: '#/components/schemas/LocalDate'
+
+    FinanceReversalRequestDto:
+      type: object
+      required:
+        - paymentId
+        - note
+      properties:
+        paymentId:
+          type: string
+          format: uuid
+          description: The money-ledger row to negate in full.
+        note:
+          type: string
+          maxLength: 500
+          description: Why the row is wrong. Mandatory — a reversal without a reason is unauditable.
+
+    UnitCostRequestDto:
+      type: object
+      required:
+        - serialNumber
+        - purchaseCost
+      properties:
+        serialNumber:
+          $ref: '#/components/schemas/ItemInstanceSerialNumber'
+        purchaseCost:
+          $ref: '#/components/schemas/Price'
+        purchasedAt:
+          $ref: '#/components/schemas/LocalDate'
+
+    ExpenseCreateRequestDto:
+      type: object
+      required:
+        - category
+        - amount
+        - currency
+        - description
+      properties:
+        category:
+          $ref: '#/components/schemas/ExpenseCategoryEnum'
+        amount:
+          $ref: '#/components/schemas/Price'
+        currency:
+          $ref: '#/components/schemas/CurrencyEnum'
+        occurredOn:
+          description: Business date the money was spent; defaults to today. Never in the future.
+          $ref: '#/components/schemas/LocalDate'
+        description:
+          type: string
+          maxLength: 500
+          description: What the money was spent on, in the owner's words.
+        serialNumber:
+          description: The item instance the expense was spent on (e.g. a repair). Ties the cost to that unit.
+          $ref: '#/components/schemas/ItemInstanceSerialNumber'
+
+    # ============================= Response =============================
+    PreReservationResponseDto:
+      type: object
+      required:
+        - expiresAt
+      properties:
+        expiresAt:
+          $ref: '#/components/schemas/Timestamp'
+        reservedItemSerials:
+          type: array
+          items:
+            $ref: '#/components/schemas/ItemInstanceSerialNumber'
+
+    ClientResponseDto:
+      type: object
+      required:
+        - clientId
+        - email
+        - phoneNumber
+        - firstName
+        - lastName
+        - role
+      properties:
+        clientId:
+          $ref: '#/components/schemas/UUID'
+        email:
+          $ref: '#/components/schemas/Email'
+        phoneNumber:
+          $ref: '#/components/schemas/PhoneNumber'
+        firstName:
+          $ref: '#/components/schemas/Name'
+        lastName:
+          $ref: '#/components/schemas/Name'
+        role:
+          $ref: '#/components/schemas/RoleEnum'
+
+    EmployeesResponseDto:
+      type: object
+      required:
+        - employees
+      properties:
+        employees:
+          type: array
+          items:
+            $ref: '#/components/schemas/EmployeeResponseDto'
+
+    EmployeeResponseDto:
+      type: object
+      required:
+        - employeeId
+        - email
+        - phoneNumber
+        - firstName
+        - lastName
+        - role
+      properties:
+        employeeId:
+          $ref: '#/components/schemas/UUID'
+        email:
+          $ref: '#/components/schemas/Email'
+        phoneNumber:
+          $ref: '#/components/schemas/PhoneNumber'
+        firstName:
+          $ref: '#/components/schemas/Name'
+        lastName:
+          $ref: '#/components/schemas/Name'
+        role:
+          $ref: '#/components/schemas/RoleEnum'
+
+    OrdersResponseDto:
+      type: object
+      required:
+        - orders
+      properties:
+        orders:
+          type: array
+          items:
+            $ref: '#/components/schemas/OrderResponseDto'
+
+    OrderResponseDto:
+      type: object
+      required:
+        - orderNumber
+        - orderId
+        - clientId
+        - clientName
+        - startDate
+        - endDate
+        - status
+        - deliveryInfo
+        - priceInfo
+        - latlng
+      properties:
+        orderNumber:
+          $ref: '#/components/schemas/OrderNumber'
+        orderId:
+          $ref: '#/components/schemas/UUID'
+        version:
+          type: integer
+          format: int64
+          description: >
+            The order's current version. Echo it back as expectedVersion on a later change so a request built from a
+            stale view is rejected with 409 instead of acting blindly.
+        clientId:
+          $ref: '#/components/schemas/UUID'
+        clientName:
+          type: string
+          description: The client's full name, so one order can be told from another at a glance.
+        startDate:
+          $ref: '#/components/schemas/Timestamp'
+        endDate:
+          $ref: '#/components/schemas/Timestamp'
+        maxExtensionEndDate:
+          $ref: '#/components/schemas/Timestamp'
+        maxExtraDays:
+          type: integer
+          format: int32
+          minimum: 0
+          description: Number of additional days the rental can still be extended, i.e. days between endDate and maxExtensionEndDate. Zero when no extension room remains.
+        status:
+          $ref: '#/components/schemas/OrderStatusEnum'
+        processingState:
+          # Orthogonal to status: says whether processing is running, paused or stuck, not where the order is.
+          $ref: '#/components/schemas/OrderProcessingStateEnum'
+        processingReason:
+          type: string
+          maxLength: 500
+          description: >
+            The customer-facing message for the hold or failure, as given in clientMessage. Absent while processing
+            is NORMAL or when no message was given. The internal reason lives in the order's history, not here.
+        failureKind:
+          $ref: '#/components/schemas/FailureKindEnum'
+        deliveryInfo:
+          $ref: '#/components/schemas/OrderDeliveryInfoResponseDto'
+        priceInfo:
+          $ref: '#/components/schemas/OrderPriceInfoResponseDto'
+        latlng:
+          $ref: '#/components/schemas/LatLng'
+        orderItems:
+          type: array
+          description: >
+            Items the order currently holds. Absent when the order no longer holds any, e.g. once a cancelled or
+            failed order has released its instances.
+          items:
+            $ref: '#/components/schemas/ItemResponseDto'
+
+    OrderDeliveryInfoResponseDto:
+      type: object
+      required:
+        - priorityDelivery
+      properties:
+        priorityDelivery:
+          type: boolean
+        deliveryTime:
+          $ref: '#/components/schemas/Time'
+
+    OrderPriceInfoResponseDto:
+      type: object
+      required:
+        - paymentMethod
+        - currency
+        - rentalCost
+        - securityDeposit
+        - priorityDeliveryCost
+        - totalCost
+      properties:
+        paymentMethod:
+          $ref: '#/components/schemas/PaymentMethodEnum'
+        currency:
+          $ref: '#/components/schemas/CurrencyEnum'
+        rentalCost:
+          $ref: '#/components/schemas/Price'
+        securityDeposit:
+          $ref: '#/components/schemas/Price'
+        priorityDeliveryCost:
+          $ref: '#/components/schemas/Price'
+        deliveryTariff:
+          # Tariff the order was delivered under — the highest tariff among its items at creation time.
+          $ref: '#/components/schemas/DeliveryTariffEnum'
+        deliveryCost:
+          # Bundled delivery service fee (delivery, assembly, connection and pickup) charged for this order.
+          $ref: '#/components/schemas/Price'
+        installationCost:
+          # Total item-specific installation fees charged for this order.
+          $ref: '#/components/schemas/Price'
+        totalDeliveryCost:
+          # deliveryCost + installationCost, summed server-side so the client displays it as-is.
+          $ref: '#/components/schemas/Price'
+        totalCost:
+          $ref: '#/components/schemas/Price'
+
+    RentalCostCalculationResponseDto:
+      type: object
+      required:
+        - currency
+        - rentalCost
+        - securityDeposit
+      properties:
+        currency:
+          $ref: '#/components/schemas/CurrencyEnum'
+        rentalCost:
+          $ref: '#/components/schemas/RentalCostDto'
+        securityDeposit:
+          $ref: '#/components/schemas/SecurityDepositDto'
+
+    RentalCostDto:
+      type: object
+      required:
+        - totalRentalCost
+        - pricingTier
+        - items
+      properties:
+        totalRentalCost:
+          $ref: '#/components/schemas/Price'
+        pricingTier:
+          $ref: '#/components/schemas/OrderPricingTierEnum'
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/RentalCostItemDto'
+
+    RentalCostItemDto:
+      type: object
+      required:
+        - itemName
+        - quantity
+        - unitRentalCost
+      properties:
+        itemName:
+          $ref: '#/components/schemas/ItemName'
+        quantity:
+          $ref: '#/components/schemas/ItemQuantity'
+        unitRentalCost:
+          $ref: '#/components/schemas/Price'
+
+    DeliveryCostCalculationResponseDto:
+      type: object
+      description: |
+        Delivery cost breakdown for an order quote:
+        - deliveryCost: bundled delivery service fee covering delivery, assembly, connection and pickup for the whole
+          order, charged once and priced by the highest delivery tariff among the requested items.
+        - totalInstallationCost: sum of item-specific installation fees (per unit) for items requiring professional
+          installation.
+        - totalDeliveryCost: deliveryCost + totalInstallationCost — the full amount charged for delivery services.
+      required:
+        - deliveryTariff
+        - currency
+        - deliveryCost
+        - totalInstallationCost
+        - totalDeliveryCost
+        - items
+      properties:
+        deliveryTariff:
+          # The resolved tariff for the whole order — the highest tariff among the requested items.
+          $ref: '#/components/schemas/DeliveryTariffEnum'
+        currency:
+          $ref: '#/components/schemas/CurrencyEnum'
+        deliveryCost:
+          # Bundled delivery service fee (delivery, assembly, connection and pickup), charged once per order.
+          $ref: '#/components/schemas/Price'
+        totalInstallationCost:
+          # Sum of item-specific installation fees across all units that require installation.
+          $ref: '#/components/schemas/Price'
+        totalDeliveryCost:
+          # deliveryCost + totalInstallationCost.
+          $ref: '#/components/schemas/Price'
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/DeliveryCostItemDto'
+
+    DeliveryCostItemDto:
+      type: object
+      description: |
+        Per-item breakdown line of a delivery cost quote. The item's own tariff is informational — the bundled
+        delivery fee is charged once per order by the highest tariff. unitInstallationCost is the item's
+        installation fee per unit; absent when the item does not require installation.
+      required:
+        - itemName
+        - quantity
+        - deliveryTariff
+      properties:
+        itemName:
+          $ref: '#/components/schemas/ItemName'
+        quantity:
+          $ref: '#/components/schemas/ItemQuantity'
+        deliveryTariff:
+          $ref: '#/components/schemas/DeliveryTariffEnum'
+        unitInstallationCost:
+          # Installation fee per unit; omitted when the item does not require installation.
+          $ref: '#/components/schemas/Price'
+
+    SecurityDepositDto:
+      type: object
+      required:
+        - totalSecurityDeposit
+        - items
+      properties:
+        totalSecurityDeposit:
+          $ref: '#/components/schemas/Price'
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/SecurityDepositItemDto'
+
+    SecurityDepositItemDto:
+      type: object
+      required:
+        - itemName
+        - quantity
+        - unitSecurityDeposit
+      properties:
+        itemName:
+          $ref: '#/components/schemas/ItemName'
+        quantity:
+          $ref: '#/components/schemas/ItemQuantity'
+        unitSecurityDeposit:
+          $ref: '#/components/schemas/Price'
+
+    ItemsResponseDto:
+      type: object
+      required:
+        - totalPages
+        - totalElements
+      properties:
+        totalPages:
+          type: integer
+          minimum: 1
+        totalElements:
+          type: integer
+          format: int64
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ItemResponseDto'
+
+    ItemResponseDto:
+      type: object
+      required:
+        - name
+        - description
+        - category
+        - pricings
+        - files
+      properties:
+        name:
+          $ref: '#/components/schemas/ItemName'
+        description:
+          $ref: '#/components/schemas/ItemDescription'
+        category:
+          $ref: '#/components/schemas/ItemCategoryEnum'
+        deliveryTariff:
+          $ref: '#/components/schemas/DeliveryTariffEnum'
+        pricings:
+          type: array
+          nullable: true
+          items:
+            $ref: '#/components/schemas/ItemPricingResponseDto'
+        files:
+          type: array
+          description: Absolute public URLs of the item's images, in stored order.
+          items:
+            type: string
+            format: uri
+            example: "https://equiply-images-ab12.sgp1.cdn.digitaloceanspaces.com/3f2c9a4e-6d1b-4b0e-9f7d-2a9c1e5b7d10.jpg"
+        instances:
+          type: array
+          nullable: true
+          items:
+            $ref: '#/components/schemas/ItemInstanceResponseDto'
+        totalInstances:
+          type: integer
+          description: Total number of instances of this item (always total count).
+          example: 5
+
+    ItemPricingResponseDto:
+      type: object
+      required:
+        - currency
+        - pricePerWeek
+        - pricePerMonth
+        - pricePerTwoMonths
+        - pricePerThreeMonths
+      properties:
+        currency:
+          $ref: '#/components/schemas/CurrencyEnum'
+        pricePerWeek:
+          $ref: '#/components/schemas/Price'
+        pricePerMonth:
+          $ref: '#/components/schemas/Price'
+        pricePerTwoMonths:
+          $ref: '#/components/schemas/Price'
+        pricePerThreeMonths:
+          $ref: '#/components/schemas/Price'
+        installationCost:
+          # Installation fee per unit; omitted when the item does not require installation.
+          $ref: '#/components/schemas/Price'
+
+    ItemInstanceResponseDto:
+      type: object
+      required:
+        - serialNumber
+        - enabled
+      properties:
+        serialNumber:
+          $ref: '#/components/schemas/ItemInstanceSerialNumber'
+        enabled:
+          type: boolean
+          description: Indicates whether the item instance is available for new reservations and orders.
+        unavailablePeriods:
+          type: array
+          nullable: true
+          items:
+            $ref: '#/components/schemas/ItemUnavailablePeriodResponseDto'
+
+    ItemUnavailablePeriodResponseDto:
+      type: object
+      required:
+        - status
+        - startDate
+        - endDate
+      properties:
+        status:
+          $ref: '#/components/schemas/ReservationStatusEnum'
+        startDate:
+          $ref: '#/components/schemas/Timestamp'
+        endDate:
+          $ref: '#/components/schemas/Timestamp'
+
+    ItemSearchResponseDto:
+      type: object
+      description: Simplified item representation for autocomplete.
+      properties:
+        name:
+          $ref: '#/components/schemas/ItemName'
+        file:
+          type: string
+          format: uri
+          description: Absolute public URL of the item's first image; absent when the item has no images.
+          example: "https://equiply-images-ab12.sgp1.cdn.digitaloceanspaces.com/3f2c9a4e-6d1b-4b0e-9f7d-2a9c1e5b7d10.jpg"
+
+    OrderSearchResponseDto:
+      type: object
+      description: Simplified order representation for search.
+      properties:
+        orderNumber:
+          $ref: '#/components/schemas/OrderNumber'
+
+    WarehouseAddressResponseDto:
+      type: object
+      required:
+        - addressExists
+      properties:
+        addressExists:
+          type: boolean
+
+    SupportContactsResponseDto:
+      type: object
+      properties:
+        whatsapp:
+          $ref: '#/components/schemas/WhatsAppContactResponseDto'
+        telegramChannel:
+          $ref: '#/components/schemas/TelegramContactResponseDto'
+        telegramSupport:
+          $ref: '#/components/schemas/TelegramContactResponseDto'
+        instagram:
+          $ref: '#/components/schemas/InstagramContactResponseDto'
+
+    WhatsAppContactResponseDto:
+      type: object
+      required:
+        - phone
+        - url
+      properties:
+        phone:
+          $ref: '#/components/schemas/PhoneNumber'
+        url:
+          type: string
+          format: uri
+          description: Direct WhatsApp chat link
+          example: "https://wa.me/628123456789"
+
+    TelegramContactResponseDto:
+      type: object
+      required:
+        - username
+        - url
+      properties:
+        username:
+          type: string
+          description: Telegram username without @
+          example: "GromRentAsk"
+        url:
+          type: string
+          format: uri
+          description: Direct Telegram link
+          example: "https://t.me/GromRentAsk"
+
+    InstagramContactResponseDto:
+      type: object
+      required:
+        - username
+        - url
+      properties:
+        username:
+          type: string
+          description: Instagram username without @
+          example: "gromrent"
+        url:
+          type: string
+          format: uri
+          description: Direct Instagram profile link
+          example: "https://instagram.com/gromrent"
+
+    ChatResponseDto:
+      type: object
+      required:
+        - answer
+        - format
+        - conversationId
+      properties:
+        answer:
+          type: string
+          minLength: 1
+          description: >-
+            AI-generated answer based on rental conditions.
+        format:
+          type: string
+          default: html
+          enum:
+            - html
+          description: Content format of `answer`. Always `html`; present so a client can branch on it if this ever changes.
+          example: html
+        conversationId:
+          type: string
+          description: >-
+            Conversation this reply belongs to. Send it back on the next request to continue the same conversation.
+            A new identifier is issued whenever the request did not carry a usable one.
+          example: "6b1f2c34-5d6e-47a8-9b0c-1d2e3f4a5b6c"
+
+    ErrorResponse:
+      type: object
+      required:
+        - name
+        - message
+        - timestamp
+      properties:
+        name:
+          type: string
+        message:
+          type: string
+        timestamp:
+          $ref: '#/components/schemas/Timestamp'
+        validationErrors:
+          type: object
+          additionalProperties:
+            type: string
+          nullable: true
+
+    # ============================= Finance Response =============================
+    OrderChargeResponseDto:
+      type: object
+      required:
+        - id
+        - kind
+        - amount
+        - currency
+        - occurredOn
+        - recordedAt
+        - recordedBy
+      properties:
+        id:
+          type: string
+          format: uuid
+        orderNumber:
+          # Filled in period-wide listings; omitted on the order's own finance card, where it is the context.
+          $ref: '#/components/schemas/OrderNumber'
+        kind:
+          $ref: '#/components/schemas/OrderChargeKindEnum'
+        amount:
+          # Negative on reversal rows.
+          $ref: '#/components/schemas/SignedAmount'
+        currency:
+          $ref: '#/components/schemas/CurrencyEnum'
+        occurredOn:
+          $ref: '#/components/schemas/LocalDate'
+        itemName:
+          type: string
+          description: Snapshot of the billed item's name. Absent on order-level rows (delivery).
+        serialNumber:
+          $ref: '#/components/schemas/ItemInstanceSerialNumber'
+        pricingTier:
+          $ref: '#/components/schemas/OrderPricingTierEnum'
+        accrualStart:
+          description: First day of the rental period the charge covers. Present on rental and extension rows.
+          $ref: '#/components/schemas/LocalDate'
+        accrualEnd:
+          $ref: '#/components/schemas/LocalDate'
+        reversalOf:
+          type: string
+          format: uuid
+          description: The charge this row negates. Present on reversal rows only.
+        recordedAt:
+          $ref: '#/components/schemas/Timestamp'
+        recordedBy:
+          $ref: '#/components/schemas/RoleEnum'
+
+    OrderPaymentResponseDto:
+      type: object
+      required:
+        - id
+        - kind
+        - amount
+        - currency
+        - occurredOn
+        - recordedAt
+        - recordedBy
+      properties:
+        id:
+          type: string
+          format: uuid
+        orderNumber:
+          # Filled in period-wide listings; omitted on the order's own finance card, where it is the context.
+          $ref: '#/components/schemas/OrderNumber'
+        kind:
+          $ref: '#/components/schemas/OrderPaymentKindEnum'
+        amount:
+          # Negative on reversal and downward correction rows.
+          $ref: '#/components/schemas/SignedAmount'
+        currency:
+          $ref: '#/components/schemas/CurrencyEnum'
+        method:
+          $ref: '#/components/schemas/PaymentMethodEnum'
+        occurredOn:
+          $ref: '#/components/schemas/LocalDate'
+        note:
+          type: string
+          maxLength: 500
+        actorEmail:
+          type: string
+          description: Identity of the person who recorded the movement.
+        reversalOf:
+          type: string
+          format: uuid
+          description: The payment this row negates. Present on reversal rows only.
+        recordedAt:
+          $ref: '#/components/schemas/Timestamp'
+        recordedBy:
+          $ref: '#/components/schemas/RoleEnum'
+
+    OrderFinanceResponseDto:
+      type: object
+      required:
+        - orderNumber
+        - currency
+        - charged
+        - paid
+        - due
+        - depositCharged
+        - depositReceived
+        - depositReturned
+        - depositHeld
+        - depositWithheld
+        - charges
+        - payments
+      properties:
+        orderNumber:
+          $ref: '#/components/schemas/OrderNumber'
+        currency:
+          $ref: '#/components/schemas/CurrencyEnum'
+        charged:
+          # Net payable charges (rental, extensions, delivery, installation) — what the client pays for the service.
+          $ref: '#/components/schemas/SignedAmount'
+        paid:
+          $ref: '#/components/schemas/SignedAmount'
+        due:
+          # charged − paid; zero when settled.
+          $ref: '#/components/schemas/SignedAmount'
+        depositCharged:
+          # Net deposit billed at creation — the client's money, never revenue.
+          $ref: '#/components/schemas/SignedAmount'
+        depositReceived:
+          # Net deposit taken from the client so far; charged − received is what is still uncollected.
+          $ref: '#/components/schemas/SignedAmount'
+        depositReturned:
+          # Net deposit given back to the client so far.
+          $ref: '#/components/schemas/SignedAmount'
+        depositHeld:
+          # Received − returned − withheld: the client's money currently with the business.
+          $ref: '#/components/schemas/SignedAmount'
+        depositWithheld:
+          # The part of the deposit kept as damage compensation.
+          $ref: '#/components/schemas/SignedAmount'
+        charges:
+          type: array
+          items:
+            $ref: '#/components/schemas/OrderChargeResponseDto'
+        payments:
+          type: array
+          items:
+            $ref: '#/components/schemas/OrderPaymentResponseDto'
+
+    UnpaidOrderResponseDto:
+      type: object
+      required:
+        - orderNumber
+        - status
+        - clientName
+        - currency
+        - startDate
+        - endDate
+        - charged
+        - paid
+        - due
+      properties:
+        orderNumber:
+          $ref: '#/components/schemas/OrderNumber'
+        status:
+          $ref: '#/components/schemas/OrderStatusEnum'
+        clientName:
+          type: string
+        currency:
+          $ref: '#/components/schemas/CurrencyEnum'
+        startDate:
+          $ref: '#/components/schemas/Timestamp'
+        endDate:
+          $ref: '#/components/schemas/Timestamp'
+        charged:
+          $ref: '#/components/schemas/SignedAmount'
+        paid:
+          $ref: '#/components/schemas/SignedAmount'
+        due:
+          $ref: '#/components/schemas/SignedAmount'
+
+    UnpaidOrdersResponseDto:
+      type: object
+      required:
+        - orders
+      properties:
+        orders:
+          type: array
+          items:
+            $ref: '#/components/schemas/UnpaidOrderResponseDto'
+
+    FinanceEventsResponseDto:
+      type: object
+      required:
+        - from
+        - to
+        - charges
+        - payments
+      properties:
+        from:
+          $ref: '#/components/schemas/LocalDate'
+        to:
+          $ref: '#/components/schemas/LocalDate'
+        charges:
+          type: array
+          items:
+            $ref: '#/components/schemas/OrderChargeResponseDto'
+        payments:
+          type: array
+          items:
+            $ref: '#/components/schemas/OrderPaymentResponseDto'
+
+    FinanceSummaryPointDto:
+      type: object
+      required:
+        - periodStart
+        - accrued
+        - collected
+      properties:
+        periodStart:
+          $ref: '#/components/schemas/LocalDate'
+        accrued:
+          $ref: '#/components/schemas/SignedAmount'
+        collected:
+          $ref: '#/components/schemas/SignedAmount'
+
+    FinancePreviousPeriodDto:
+      type: object
+      required:
+        - from
+        - to
+        - accrued
+        - collected
+      properties:
+        from:
+          $ref: '#/components/schemas/LocalDate'
+        to:
+          $ref: '#/components/schemas/LocalDate'
+        accrued:
+          $ref: '#/components/schemas/SignedAmount'
+        collected:
+          $ref: '#/components/schemas/SignedAmount'
+
+    FinanceSummaryResponseDto:
+      type: object
+      description: All amounts are minor units of the business currency.
+      required:
+        - from
+        - to
+        - granularity
+        - accrued
+        - collected
+        - depositsReceived
+        - depositsReturned
+        - depositsWithheld
+        - series
+        - previousPeriod
+      properties:
+        from:
+          $ref: '#/components/schemas/LocalDate'
+        to:
+          $ref: '#/components/schemas/LocalDate'
+        granularity:
+          $ref: '#/components/schemas/FinanceGranularityEnum'
+        accrued:
+          # Billed for the service in the period, net of reversals; deposits excluded.
+          $ref: '#/components/schemas/SignedAmount'
+        collected:
+          # Rental payments received in the period, net of reversals.
+          $ref: '#/components/schemas/SignedAmount'
+        depositsReceived:
+          $ref: '#/components/schemas/SignedAmount'
+        depositsReturned:
+          $ref: '#/components/schemas/SignedAmount'
+        depositsWithheld:
+          $ref: '#/components/schemas/SignedAmount'
+        series:
+          type: array
+          items:
+            $ref: '#/components/schemas/FinanceSummaryPointDto'
+        previousPeriod:
+          $ref: '#/components/schemas/FinancePreviousPeriodDto'
+
+    FinanceBreakdownRowDto:
+      type: object
+      required:
+        - key
+        - amount
+      properties:
+        key:
+          type: string
+          description: The dimension value, or OTHER for rows the dimension does not apply to.
+        amount:
+          $ref: '#/components/schemas/SignedAmount'
+
+    FinanceBreakdownResponseDto:
+      type: object
+      required:
+        - from
+        - to
+        - dimension
+        - rows
+      properties:
+        from:
+          $ref: '#/components/schemas/LocalDate'
+        to:
+          $ref: '#/components/schemas/LocalDate'
+        dimension:
+          $ref: '#/components/schemas/FinanceDimensionEnum'
+        rows:
+          type: array
+          items:
+            $ref: '#/components/schemas/FinanceBreakdownRowDto'
+
+    FinanceUnitDto:
+      type: object
+      required:
+        - serialNumber
+        - itemName
+        - category
+        - revenueInPeriod
+        - rentedDaysInPeriod
+        - lifetimeRevenue
+      properties:
+        serialNumber:
+          $ref: '#/components/schemas/ItemInstanceSerialNumber'
+        itemName:
+          type: string
+        category:
+          $ref: '#/components/schemas/ItemCategoryEnum'
+        purchaseCost:
+          $ref: '#/components/schemas/Price'
+        purchasedAt:
+          $ref: '#/components/schemas/LocalDate'
+        revenueInPeriod:
+          # Net rental, extension and installation charges of this instance in the period.
+          $ref: '#/components/schemas/SignedAmount'
+        rentedDaysInPeriod:
+          type: integer
+          description: Days of the period the instance was out on non-cancelled orders.
+        lifetimeRevenue:
+          $ref: '#/components/schemas/SignedAmount'
+        roiPercent:
+          type: integer
+          description: Lifetime revenue as a percentage of the purchase cost, rounded down. Absent without a cost.
+
+    FinanceUnitsResponseDto:
+      type: object
+      required:
+        - from
+        - to
+        - units
+      properties:
+        from:
+          $ref: '#/components/schemas/LocalDate'
+        to:
+          $ref: '#/components/schemas/LocalDate'
+        units:
+          type: array
+          items:
+            $ref: '#/components/schemas/FinanceUnitDto'
+
+    ExpenseResponseDto:
+      type: object
+      required:
+        - id
+        - category
+        - amount
+        - currency
+        - occurredOn
+        - description
+        - recordedAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        category:
+          $ref: '#/components/schemas/ExpenseCategoryEnum'
+        amount:
+          $ref: '#/components/schemas/Price'
+        currency:
+          $ref: '#/components/schemas/CurrencyEnum'
+        occurredOn:
+          $ref: '#/components/schemas/LocalDate'
+        description:
+          type: string
+          maxLength: 500
+        serialNumber:
+          $ref: '#/components/schemas/ItemInstanceSerialNumber'
+        actorEmail:
+          type: string
+          description: Identity of the person who recorded the expense.
+        recordedAt:
+          $ref: '#/components/schemas/Timestamp'
+
+    ExpensesResponseDto:
+      type: object
+      required:
+        - from
+        - to
+        - total
+        - expenses
+      properties:
+        from:
+          $ref: '#/components/schemas/LocalDate'
+        to:
+          $ref: '#/components/schemas/LocalDate'
+        total:
+          $ref: '#/components/schemas/SignedAmount'
+        expenses:
+          type: array
+          items:
+            $ref: '#/components/schemas/ExpenseResponseDto'
+
+    FinanceProfitPointDto:
+      type: object
+      required:
+        - periodStart
+        - collected
+        - withheldIncome
+        - expenses
+        - profit
+        - equipmentPurchases
+        - netAfterEquipment
+      properties:
+        periodStart:
+          $ref: '#/components/schemas/LocalDate'
+        collected:
+          $ref: '#/components/schemas/SignedAmount'
+        withheldIncome:
+          $ref: '#/components/schemas/SignedAmount'
+        expenses:
+          $ref: '#/components/schemas/SignedAmount'
+        profit:
+          $ref: '#/components/schemas/SignedAmount'
+        equipmentPurchases:
+          $ref: '#/components/schemas/SignedAmount'
+        netAfterEquipment:
+          $ref: '#/components/schemas/SignedAmount'
+
+    FinanceProfitResponseDto:
+      type: object
+      description: All amounts are minor units of the business currency.
+      required:
+        - from
+        - to
+        - collected
+        - withheldIncome
+        - expenses
+        - profit
+        - equipmentPurchases
+        - netAfterEquipment
+        - expensesByCategory
+        - months
+      properties:
+        from:
+          $ref: '#/components/schemas/LocalDate'
+        to:
+          $ref: '#/components/schemas/LocalDate'
+        collected:
+          # Rental payments received in the period, net of reversals and corrections; deposits excluded.
+          $ref: '#/components/schemas/SignedAmount'
+        withheldIncome:
+          # The part of clients' deposits kept as damage compensation — income that is not billing.
+          $ref: '#/components/schemas/SignedAmount'
+        expenses:
+          $ref: '#/components/schemas/SignedAmount'
+        profit:
+          # collected + withheldIncome - expenses.
+          $ref: '#/components/schemas/SignedAmount'
+        equipmentPurchases:
+          # Purchase cost of the units bought in the period, by their purchase date; units without one are left out.
+          $ref: '#/components/schemas/SignedAmount'
+        netAfterEquipment:
+          # profit - equipmentPurchases.
+          $ref: '#/components/schemas/SignedAmount'
+        expensesByCategory:
+          type: array
+          items:
+            $ref: '#/components/schemas/FinanceBreakdownRowDto'
+        months:
+          type: array
+          items:
+            $ref: '#/components/schemas/FinanceProfitPointDto'
+
+    # ============================= Geocoding API (Google Maps) =============================
+    GeocodingResponseDto:
+      type: object
+      description: Response from Google Maps Geocoding API
+      required:
+        - status
+        - results
+      properties:
+        status:
+          type: string
+          description: Status of the geocoding request (e.g., "OK", "ZERO_RESULTS", "INVALID_REQUEST")
+          example: "OK"
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/GeocodingResultResponseDto'
+
+    GeocodingResultResponseDto:
+      type: object
+      description: A single geocoding result from Google Maps API
+      required:
+        - formatted_address
+        - place_id
+        - types
+        - geometry
+        - address_components
+      properties:
+        formatted_address:
+          type: string
+          description: The human-readable address of this location
+          example: "1600 Amphitheatre Parkway, Mountain View, CA 94043, USA"
+        place_id:
+          type: string
+          description: A unique identifier for the place
+        types:
+          type: array
+          items:
+            type: string
+          description: Array indicating the type of the returned result
+          example: [ "street_address" ]
+        geometry:
+          $ref: '#/components/schemas/GeocodingGeometryResponseDto'
+        address_components:
+          type: array
+          items:
+            $ref: '#/components/schemas/AddressComponentResponseDto'
+
+    GeocodingGeometryResponseDto:
+      type: object
+      description: Geometry information for a geocoding result
+      required:
+        - location
+        - location_type
+        - viewport
+      properties:
+        location:
+          $ref: '#/components/schemas/GeocodingLocationResponseDto'
+        location_type:
+          type: string
+          description: Type of location (e.g., "ROOFTOP", "RANGE_INTERPOLATED", "GEOMETRIC_CENTER", "APPROXIMATE")
+          example: "ROOFTOP"
+        viewport:
+          $ref: '#/components/schemas/GeocodingViewportResponseDto'
+
+    GeocodingLocationResponseDto:
+      type: object
+      description: Geographic coordinates (latitude and longitude)
+      required:
+        - lat
+        - lng
+      properties:
+        lat:
+          type: string
+          description: Latitude in decimal degrees
+          example: "37.4224764"
+        lng:
+          type: string
+          description: Longitude in decimal degrees
+          example: "-122.0842499"
+
+    GeocodingViewportResponseDto:
+      type: object
+      description: Viewport bounds for a geocoding result
+      required:
+        - northeast
+        - southwest
+      properties:
+        northeast:
+          $ref: '#/components/schemas/GeocodingLocationResponseDto'
+        southwest:
+          $ref: '#/components/schemas/GeocodingLocationResponseDto'
+
+    AddressComponentResponseDto:
+      type: object
+      description: Address component from Google Maps Geocoding API
+      required:
+        - long_name
+        - short_name
+        - types
+      properties:
+        long_name:
+          type: string
+          description: Full text description or name of the address component
+          example: "Mountain View"
+        short_name:
+          type: string
+          description: Abbreviated textual name for the address component
+          example: "Mountain View"
+        types:
+          type: array
+          items:
+            type: string
+          description: Array indicating the type of each part of the address
+          example: [ "locality", "political" ]
+
+    CategoryCountResponseDto:
+      type: object
+      properties:
+        category:
+          $ref: '#/components/schemas/ItemCategoryEnum'
+        count:
+          type: integer
+          format: int64
+
+    ItemAnalyticsResponseDto:
+      type: object
+      description: >
+        Daily end-of-day status snapshots for an item's instances over the requested period.
+        Contains one record per day in the inclusive range [startDate, endDate].
+      required:
+        - itemName
+        - startDate
+        - endDate
+        - dailySnapshots
+      properties:
+        itemName:
+          $ref: '#/components/schemas/ItemName'
+        startDate:
+          $ref: '#/components/schemas/Timestamp'
+        endDate:
+          $ref: '#/components/schemas/Timestamp'
+        dailySnapshots:
+          type: array
+          description: One snapshot per day in the period, ordered from startDate to endDate.
+          items:
+            $ref: '#/components/schemas/DailyStatusSnapshotDto'
+
+    DailyStatusSnapshotDto:
+      type: object
+      description: Status distribution of item instances captured at the end of a single day.
+      required:
+        - date
+        - statusCounts
+      properties:
+        date:
+          $ref: '#/components/schemas/LocalDate'
+        statusCounts:
+          $ref: '#/components/schemas/StatusCountResponseDto'
+
+    ItemInstancesKpiResponseDto:
+      type: object
+      required:
+        - itemName
+        - startDate
+        - endDate
+        - instancesKpi
+      properties:
+        itemName:
+          $ref: '#/components/schemas/ItemName'
+        startDate:
+          $ref: '#/components/schemas/Timestamp'
+        endDate:
+          $ref: '#/components/schemas/Timestamp'
+        instancesKpi:
+          type: array
+          items:
+            $ref: '#/components/schemas/InstanceKpiDto'
+
+    InstanceKpiDto:
+      type: object
+      required:
+        - serialNumber
+        - kpi
+      properties:
+        serialNumber:
+          $ref: '#/components/schemas/ItemInstanceSerialNumber'
+        kpi:
+          type: number
+          format: double
+          description: KPI value from 0.0 to 1.0.
+          example: 0.75
+
+    StatusCountResponseDto:
+      type: object
+      description: >
+        Number of item instances in each state at the end-of-day snapshot.
+        Each instance is counted in exactly one category, so the four values sum to the total instance count.
+      properties:
+        free:
+          type: integer
+          format: int64
+          description: Number of instances with no active slot at end of day.
+          example: 10
+        pending:
+          type: integer
+          format: int64
+          description: Number of instances whose active slot at end of day is PENDING.
+          example: 2
+        booked:
+          type: integer
+          format: int64
+          description: Number of instances whose active slot at end of day is BOOKED.
+          example: 5
+        maintenance:
+          type: integer
+          format: int64
+          description: Number of instances whose active slot at end of day is MAINTENANCE.
+          example: 1
+
+    # ============================= Routes API (Google Maps) =============================
+    ComputeRoutesRequestDto:
+      type: object
+      description: Request to Google Maps Routes API to compute a driving route
+      required:
+        - origin
+        - destination
+        - travelMode
+        - routingPreference
+      properties:
+        origin:
+          $ref: '#/components/schemas/RouteWaypointRequestDto'
+        destination:
+          $ref: '#/components/schemas/RouteWaypointRequestDto'
+        intermediates:
+          type: array
+          nullable: true
+          items:
+            $ref: '#/components/schemas/RouteWaypointRequestDto'
+        travelMode:
+          $ref: '#/components/schemas/RouteTravelModeEnum'
+        routingPreference:
+          $ref: '#/components/schemas/RouteRoutingPreferenceEnum'
+        optimizeWaypointOrder:
+          type: boolean
+          default: false
+        computeAlternativeRoutes:
+          type: boolean
+          default: false
+        routeModifiers:
+          $ref: '#/components/schemas/RouteModifiersRequestDto'
+        languageCode:
+          type: string
+          example: "en-US"
+        units:
+          $ref: '#/components/schemas/UnitsEnum'
+
+    RouteWaypointRequestDto:
+      type: object
+      required:
+        - location
+      properties:
+        location:
+          $ref: '#/components/schemas/RouteLocationRequestDto'
+
+    RouteLocationRequestDto:
+      type: object
+      required:
+        - latLng
+      properties:
+        latLng:
+          $ref: '#/components/schemas/RouteLatLngRequestDto'
+
+    RouteLatLngRequestDto:
+      type: object
+      required:
+        - latitude
+        - longitude
+      properties:
+        latitude:
+          type: number
+          format: double
+          example: -8.822912085631064
+        longitude:
+          type: number
+          format: double
+          example: 115.1516706366786
+
+    RouteModifiersRequestDto:
+      type: object
+      properties:
+        avoidTolls:
+          type: boolean
+          default: false
+        avoidHighways:
+          type: boolean
+          default: false
+        avoidFerries:
+          type: boolean
+          default: false
+
+    ComputeRoutesResponseDto:
+      type: object
+      description: Response from Google Maps Routes API
+      properties:
+        routes:
+          type: array
+          items:
+            $ref: '#/components/schemas/RouteResponseDto'
+
+    RouteResponseDto:
+      type: object
+      properties:
+        distanceMeters:
+          type: integer
+          format: int32
+          example: 772
+        duration:
+          type: string
+          description: Travel duration in seconds (e.g., "70s")
+          example: "70s"
+        polyline:
+          $ref: '#/components/schemas/RoutePolylineResponseDto'
+        legs:
+          type: array
+          items:
+            $ref: '#/components/schemas/RouteLegResponseDto'
+        optimizedIntermediateWaypointIndex:
+          type: array
+          nullable: true
+          items:
+            type: integer
+            format: int32
+
+    RoutePolylineResponseDto:
+      type: object
+      properties:
+        encodedPolyline:
+          type: string
+          example: "ipkcFfichVnP"
+
+    RouteLegResponseDto:
+      type: object
+      properties:
+        distanceMeters:
+          type: integer
+          format: int32
+          example: 772
+        duration:
+          type: string
+          example: "70s"
+
+    # ============================= Components =============================
+    UUID:
+      type: string
+      format: uuid
+      description: Universally Unique Identifier (UUID v4).
+      example: "550e8400-e29b-41d4-a716-446655440000"
+
+    Password:
+      type: string
+      description: The password.
+      example: "Str0ngP@ssw0rd!"
+
+    Email:
+      type: string
+      format: email
+      description: Standard email address format.
+      example: "client@example.com"
+
+    PhoneNumber:
+      type: string
+      description: Phone number in international format.
+      example: "+6281234567890"
+
+    Time:
+      type: string
+      format: time
+      description: Time of day in standard format (HH:mm:ss).
+      example: "14:30:00"
+
+    Timestamp:
+      type: string
+      description: Date and time in ISO-8601 format with mandatory milliseconds.
+      example: "2026-04-10T00:00:00.000Z"
+
+    LocalDate:
+      type: string
+      pattern: "^\\d{4}-\\d{2}-\\d{2}$"
+      example: "2025-01-15"
+      description: A calendar date in yyyy-MM-dd format.
+
+    Name:
+      type: string
+      description: First name, last name, or full name of a user/entity.
+      example: "John Doe"
+
+    ItemName:
+      type: string
+      description: The title or marketing name of the rental item.
+      example: "Sony PlayStation 5 DualSense"
+
+    ItemQuantity:
+      type: integer
+      format: int32
+      description: Number of items of the given type
+      example: 2
+
+    ItemDescription:
+      type: string
+      description: Detailed description, features, and specs of the rental item.
+      example: "Next-gen gaming console with 4K resolution support, 825GB SSD, and one wireless controller included."
+
+    ItemInstanceSerialNumber:
+      type: string
+      description: Unique manufacturer serial number or internal barcode for a specific item physical instance.
+      example: "SN-98765-XYZ"
+
+    Price:
+      type: string
+      description: Price in minor units (cents, kopeks, etc.) to avoid floating-point errors.
+      example: "15000"
+
+    SignedAmount:
+      type: string
+      description: Signed amount in minor units. Negative on reversal and correction rows.
+      example: "-50000"
+
+    OrderNumber:
+      type: string
+      description: >
+        Unique, human-readable identifier for an order generated by the system: the date it was placed followed by a
+        random suffix drawn from digits and letters without I, L, O and U.
+      example: "ORD-260408-7KQ2M9XB"
+
+    LatLng:
+      type: string
+      description: Latitude and longitude separated by comma.
+      example: "-8.409518, 115.188919"
+
+    # ============================= Enums =============================
+    HttpStatusEnum:
+      type: string
+      enum:
+        - OK
+        - CREATED
+        - BAD_REQUEST
+        - UNAUTHORIZED
+        - FORBIDDEN
+        - NOT_FOUND
+        - INTERNAL_SERVER_ERROR
+
+    RoleEnum:
+      type: string
+      enum:
+        - CLIENT
+        - OWNER
+        - ADMIN
+        - COURIER
+        - SYSTEM
+
+    OrderStatusEnum:
+      type: string
+      enum:
+        - PLACED
+        - DELIVERING
+        - ACTIVE
+        - RETURNING
+        - COMPLETED
+        - CANCELLED
+
+    OrderProcessingStateEnum:
+      type: string
+      enum:
+        - NORMAL
+        - ON_HOLD
+        - FAILED
+      description: |
+        Whether the operational pipeline is running for an order, independent of its lifecycle status:
+        - NORMAL: processing runs; lifecycle transitions are allowed
+        - ON_HOLD: deliberately paused; reservations are kept and transitions are refused
+        - FAILED: a step did not succeed; the status says which step, failureKind says whether it can be retried
+
+    FailureKindEnum:
+      type: string
+      enum:
+        - RETRYABLE
+        - NON_RETRYABLE
+      description: |
+        Whether a failed order can be put back into processing. Only present while processingState is FAILED:
+        - RETRYABLE: can be attempted again (customer not home, vehicle breakdown)
+        - NON_RETRYABLE: cannot succeed as ordered (equipment damaged, customer refused)
+
+    OrderStatusHistoryResponseDto:
+      type: object
+      required:
+        - toStatus
+        - toProcessingState
+        - actorRole
+        - forced
+        - changedAt
+      properties:
+        fromStatus:
+          $ref: '#/components/schemas/OrderStatusEnum'
+        toStatus:
+          $ref: '#/components/schemas/OrderStatusEnum'
+        fromProcessingState:
+          $ref: '#/components/schemas/OrderProcessingStateEnum'
+        toProcessingState:
+          $ref: '#/components/schemas/OrderProcessingStateEnum'
+        reason:
+          type: string
+          maxLength: 500
+        actorRole:
+          $ref: '#/components/schemas/RoleEnum'
+        actorEmail:
+          type: string
+          description: Identity of the administrator responsible. Absent for changes made by the system.
+        forced:
+          type: boolean
+          description: True when the row records an owner's corrective undo rather than a business change.
+        changedAt:
+          $ref: '#/components/schemas/Timestamp'
+
+    PaymentMethodEnum:
+      type: string
+      enum:
+        - CASH
+        - CARD
+
+    FinanceGranularityEnum:
+      type: string
+      enum:
+        - DAY
+        - WEEK
+        - MONTH
+
+    FinanceDimensionEnum:
+      type: string
+      enum:
+        - CATEGORY
+        - ITEM
+        - INSTANCE
+        - TIER
+        - PAYMENT_METHOD
+
+    ExpenseCategoryEnum:
+      type: string
+      enum:
+        - WAREHOUSE_RENT
+        - SALARY
+        - REPAIR
+        - TRANSPORT
+        - MARKETING
+        - SUPPLIES
+        - OTHER
+
+    OrderChargeKindEnum:
+      type: string
+      enum:
+        - RENTAL
+        - EXTENSION
+        - DEPOSIT
+        - DELIVERY
+        - INSTALLATION
+      description: |
+        What a charge-ledger row bills:
+        - RENTAL: the rental of one item instance for the order's period
+        - EXTENSION: the rental of one item instance for an extension period
+        - DEPOSIT: the refundable security deposit for one item instance
+        - DELIVERY: the order's bundled delivery service fee
+        - INSTALLATION: the installation fee of one item instance
+
+    OrderPaymentKindEnum:
+      type: string
+      enum:
+        - PAYMENT_RECEIVED
+        - DEPOSIT_RECEIVED
+        - DEPOSIT_RETURNED
+        - DEPOSIT_WITHHELD
+      description: |
+        What a money-ledger row records:
+        - PAYMENT_RECEIVED: rental money received from the client
+        - DEPOSIT_RECEIVED: the security deposit received from the client
+        - DEPOSIT_RETURNED: the deposit given back to the client
+        - DEPOSIT_WITHHELD: part of the deposit kept as damage compensation
+
+    ItemCategoryEnum:
+      type: string
+      enum:
+        - ENTERTAINMENT
+        - WORKSPACE
+        - KITCHEN
+        - HOUSEHOLD
+        - CLIMATE
+        - FITNESS
+      description: |
+        Item category enumeration:
+        - ENTERTAINMENT: Gaming, VR, TV, Projectors, Soundbars
+        - WORKSPACE: Tables, Chairs, Monitors, Keyboards, Mice
+        - KITCHEN: Appliances, Dishes, Accessories
+        - HOUSEHOLD: Washing machines, Dryers
+        - CLIMATE: AC, Fans, Dehumidifiers, Hair dryers, Humidifiers
+        - FITNESS: Treadmills, Sports equipment, Massage devices
+
+    CurrencyEnum:
+      type: string
+      enum:
+        - USD
+        - EUR
+        - IDR
+
+    DeliveryTariffEnum:
+      type: string
+      enum:
+        - SMALL
+        - MEDIUM
+        - LARGE
+      description: |
+        Delivery tariff enumeration, ordered from smallest to largest capacity.
+        A mixed order is delivered under the largest tariff among its items.
+        - SMALL: delivery by bike
+        - MEDIUM: delivery by car
+        - LARGE: delivery by car with two couriers
+
+    AddressTypeEnum:
+      type: string
+      enum:
+        - CLIENT
+        - WAREHOUSE
+
+    OrderPricingTierEnum:
+      type: string
+      enum:
+        - WEEKLY
+        - MONTHLY
+        - TWO_MONTHS
+        - THREE_MONTHS
+
+    ReservationStatusEnum:
+      type: string
+      enum:
+        - FREE
+        - PENDING
+        - BOOKED
+        - MAINTENANCE
+      description: Status levels for analytics.
+
+    SortDirectionEnum:
+      type: string
+      enum:
+        - ASC
+        - DESC
+
+    EmployeeStatusEnum:
+      type: string
+      enum:
+        - ACTIVE
+        - PENDING
+
+    RouteTravelModeEnum:
+      type: string
+      enum:
+        - TRAVEL_MODE_UNSPECIFIED
+        - DRIVE
+        - TWO_WHEELER
+        - BICYCLE
+        - WALK
+        - TRANSIT
+      description: Mode of travel the route is computed for.
+
+    RouteRoutingPreferenceEnum:
+      type: string
+      enum:
+        - ROUTING_PREFERENCE_UNSPECIFIED
+        - TRAFFIC_UNAWARE
+        - TRAFFIC_AWARE
+        - TRAFFIC_AWARE_OPTIMAL
+      description: How much live traffic is taken into account when computing the route.
+
+    UnitsEnum:
+      type: string
+      enum:
+        - UNITS_UNSPECIFIED
+        - METRIC
+        - IMPERIAL
+      description: Unit system the route measurements are expressed in.

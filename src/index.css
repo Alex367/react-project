@@ -1,0 +1,147 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+    :root {
+        --eq-info-50: 239 246 255; /* #eff6ff */
+        --eq-info-100: 219 234 254; /* #dbeafe */
+        --eq-info-200: 191 219 254; /* #bfdbfe */
+        --eq-info-500: 59 130 246; /* #3b82f6 */
+        --eq-info-600: 37 99 235; /* #2563eb */
+        --eq-info-700: 29 78 216; /* #1d4ed8 */
+        /* Text color for content on solid info-500/600 fills. */
+        --eq-info-foreground: 255 255 255; /* #ffffff */
+    }
+
+    .dark {
+        --eq-info-50: 23 37 84; /* #172554 */
+        --eq-info-100: 30 58 138; /* #1e3a8a */
+        --eq-info-200: 29 78 216; /* #1d4ed8 */
+        --eq-info-500: 96 165 250; /* #60a5fa */
+        --eq-info-600: 147 197 253; /* #93c5fd */
+        --eq-info-700: 191 219 254; /* #bfdbfe */
+        /* Dark info fills are light blues, so paired text goes deep navy. */
+        --eq-info-foreground: 23 37 84; /* #172554 */
+    }
+
+    body {
+        @apply bg-background text-foreground font-sans antialiased;
+    }
+
+    /* Visible keyboard focus for native elements; HeroUI components ship their own ring. */
+    :focus-visible {
+        outline: 2px solid theme("colors.focus" / 100%);
+        outline-offset: 2px;
+    }
+
+    code {
+        font-family: source-code-pro, Menlo, Monaco, Consolas, "Courier New", monospace;
+    }
+}
+
+@layer components {
+    .kb-dodge {
+        transition-property: padding-bottom, bottom, height, max-height, width;
+        transition-duration: 250ms;
+        transition-timing-function: cubic-bezier(0.22, 0.61, 0.36, 1);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .kb-dodge {
+            transition-duration: 0.01ms;
+        }
+    }
+
+    .input-field-label {
+        @apply !font-medium !text-sm !mb-0 !z-0 !text-foreground;
+    }
+
+    .input-field-label--required::after {
+        content: "*";
+        @apply !ml-0.5 !text-danger;
+    }
+
+    /* 16px input text also keeps iOS Safari from zooming into focused fields. */
+    .input-field {
+        @apply !text-base;
+    }
+
+    .input-field-wrapper {
+        @apply !border !border-default-200 !transition-all !duration-200
+        !rounded-medium !h-12 !bg-transparent data-[hover=true]:!bg-transparent
+        group-data-[focus=true]:!bg-transparent
+        [&_input::placeholder]:!text-default-400
+        group-data-[focus-within=true]:!bg-transparent
+        group-data-[focus-visible=true]:!ring-0
+        group-data-[focus-visible=true]:!ring-offset-0
+        data-[focus=true]:!ring-1
+        data-[focus=true]:!ring-focus/30
+        data-[focus=true]:!border-default-400;
+    }
+
+    .native-field {
+        @apply w-full rounded-medium border border-default-200 bg-transparent text-base text-foreground
+        outline-none transition-colors duration-200 placeholder:text-default-400
+        focus:border-default-400 focus:ring-1 focus:ring-focus/30;
+    }
+
+    .phone-input-field-container {
+        @apply !w-full [&_.form-control::placeholder]:!text-default-400
+        [&_.flag-dropdown]:!bg-transparent [&_.flag-dropdown]:!border-default-200
+        [&_.flag-dropdown]:!border-r [&_.flag-dropdown]:!border-t-0
+        [&_.flag-dropdown]:!border-b-0 [&_.flag-dropdown]:!border-l-0
+        [&_.selected-flag]:!bg-transparent [&_.selected-flag:hover]:!bg-transparent
+        [&_.selected-flag:focus]:!bg-transparent [&_.selected-flag]:!outline-none
+        focus-within:[&_.form-control]:!border-default-400
+        focus-within:[&_.form-control]:!ring-1
+        focus-within:[&_.form-control]:!ring-focus/30;
+    }
+
+    .phone-input-field-input {
+        @apply !w-full !text-base !bg-transparent
+        !border-default-200 !border !transition-all
+        !duration-200 !rounded-medium !h-12
+        !font-sans
+        !tracking-normal;
+    }
+
+    .phone-input-field-dropdown {
+        @apply !rounded-medium;
+    }
+
+    .phone-input-field-button {
+        @apply !bg-transparent;
+    }
+}
+
+/* Toast container placement (notistack); content styling lives in components/ui/toast.tsx. */
+@media (max-width: 640px) {
+    .snackbar-position {
+        top: 12px !important;
+        bottom: auto !important;
+        left: 50% !important;
+        transform: translateX(-50%);
+    }
+
+    .snackbar-width {
+        width: auto !important;
+        min-width: auto !important;
+        max-width: calc(100vw - 32px);
+    }
+}
+
+/* Recharts (admin analytics) draws its own focus outlines; suppress the default ones. */
+.recharts-wrapper:focus,
+.recharts-wrapper svg:focus,
+.recharts-surface:focus,
+.recharts-layer:focus,
+.recharts-line:focus,
+.recharts-curve:focus,
+.recharts-dot:focus {
+    outline: none !important;
+}
+
+.recharts-wrapper *:focus {
+    outline: none !important;
+}
